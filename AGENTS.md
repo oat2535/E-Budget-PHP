@@ -27,3 +27,9 @@
 - **Expense (GL Entry / ค่าใช้จ่ายต่างๆ / C02 Expense) GL Filtering Rule**:
   - ในหน้า Expense (ทั้งหน้าสร้าง `/add_gl_entry`, หน้าแก้ไขเอกสาร C02 / GL Entry, และ API `/api/general_ledgers` สำหรับ `GL Entry` และ `EXPENSE`) **จะต้องกรองเอา GL ที่ขึ้นต้นด้วยคำว่า `ค่าเสื่อม%` ออกทั้งหมด (Exclude)** ห้ามนำมาแสดงเป็นตัวเลือกโดยเด็ดขาด เนื่องจากค่าเสื่อมราคาจะถูกคำนวณและจัดการจากฝั่ง Asset และระบบคำนวณเฉพาะแยกต่างหาก
   - ใช้ `BudgetService::getGeneralLedgersJson(null, null, 'ค่าเสื่อม')` เสมอ ห้ามส่ง `'ค่าเสื่อม'` เป็น parameter ตัวที่สอง (`$nameStartswith`) เป็นอันขาด
+
+## 6. Skill Routing (Ask Matt)
+- **On every new request**, before starting work, read `.claude/skills/ask-matt/SKILL.md` (and `PHASE-BOUNDARIES.md` beside it when deciding between continue / clear / compact / handoff) and pick the flow or skill that fits the situation: bug → `diagnosing-bugs`, new feature/idea → `grill-with-docs` → `to-spec` / `implement` → `tdd` → `code-review`, codebase upkeep → `improve-codebase-architecture`, etc.
+- State the chosen flow/skill in one short line at the start of the reply (e.g. `Flow: diagnosing-bugs`). If nothing fits (a quick question, a one-line fix), say `Flow: none` and proceed directly.
+- The skills ask-matt routes to live in `.agents/skills/<name>/SKILL.md`. Read that file before following, summarising, or skipping a step of the skill. Where Claude Code has a built-in skill with the same name (e.g. `code-review`), use the `.agents/skills` version when following an ask-matt flow.
+- Sections 1–5 of this file always take precedence over a skill's workflow (e.g. commit directly to `main` rather than opening PRs/tickets on a tracker, the GL filtering rule, never altering production tables).
