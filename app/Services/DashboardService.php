@@ -62,7 +62,16 @@ class DashboardService
         ['FH7', 172, 177],
     ];
 
-    public const STANDALONE_GL_CODES = ['42000005', '61700001'];
+    /** Interest line: its own header row, deducted in yearly totals only (as the reference workbook does). */
+    public const INTEREST_ROW_CODE = 'H7';
+    /** Yearly % lines the workbook measures against their own revenue instead of total revenue. */
+    public const YEARLY_PCT_BASES = [
+        '51000002' => ['41100001', '41200003'],
+        '51000003' => ['41100002'],
+        '51000004' => ['41100001', '41200003'],
+        '52000008' => ['41100001'],
+    ];
+
     public const PNL_SUMMARY_CODES = ['FH101', 'FH2', 'FH3', 'FH1-H3', 'SP-B', 'H6', 'H8', 'FH8'];
 
     public const FIX_ASSET_SOURCES = [
@@ -298,7 +307,8 @@ class DashboardService
 
         $addLeg = function ($glExpr, $amtExpr, $fromClause, $glNotNullExpr) use (&$subqueries, &$params, $branchClause, $budgetYear, $ccFilterClause) {
             $subqueries[] = "
-                SELECT TRIM({$glExpr}) AS gl_code,
+                SELECT UPPER(TRIM(v.base_branch_id)) AS branch_code,
+                       TRIM({$glExpr}) AS gl_code,
                        md.month AS month_num,
                        {$amtExpr} AS amt
                 {$fromClause}
@@ -362,21 +372,23 @@ class DashboardService
         $monthPivotsStr = implode(",\n", $monthPivots);
 
         $sql = "
-            SELECT u.gl_code,
+            SELECT u.branch_code,
+                   u.gl_code,
                    {$monthPivotsStr}
             FROM ({$unionBody}) u
-            GROUP BY u.gl_code
+            GROUP BY u.branch_code, u.gl_code
         ";
 
         return [$sql, $params];
     }
 
-    public static function fetchBranchBudgetByGl(array $branchCodes, int $budgetYear, ?string $costCenter = null): array
+    /** @return array<string, array<string, float[]>> branch code => GL code => 12 months */
+    public static function fetchBudgetByBranchAndGl(array $branchCodes, int $budgetYear, ?string $costCenter = null): array
     {
         [$sql, $params] = self::buildMonthlyBudgetSqlAndParams($branchCodes, $budgetYear, $costCenter);
         $rows = DB::connection('pgsql')->select($sql, $params);
 
-        $byGl = [];
+        $byBranch = [];
         foreach ($rows as $r) {
             $gl = trim((string) ($r->gl_code ?? ''));
             if ($gl === '') {
@@ -386,17 +398,17 @@ class DashboardService
             foreach (self::MONTH_KEYS as $k) {
                 $months[] = (float) ($r->$k ?? 0);
             }
-            $byGl[$gl] = $months;
+            $byBranch[(string) $r->branch_code][$gl] = $months;
         }
 
-        return $byGl;
+        return $byBranch;
     }
 
     public static function fetchGlActualTemplateForBranch(array $branchCodes, int $budgetYear): array
     {
         $codes = array_values(array_unique(array_filter(array_map('trim', $branchCodes))));
         if (empty($codes)) {
-            return ['document' => null, 'by_code' => [], 'by_row_order' => []];
+            return ['document' => null, 'by_code' => [], 'by_row_order' => [], 'branches' => []];
         }
 
         $inCodes = implode("','", array_map(fn($c) => strtoupper($c), $codes));
@@ -417,7 +429,7 @@ class DashboardService
         ", [$budgetYear]);
 
         if (empty($headers)) {
-            return ['document' => null, 'by_code' => [], 'by_row_order' => []];
+            return ['document' => null, 'by_code' => [], 'by_row_order' => [], 'branches' => []];
         }
 
         $docPairs = [];
@@ -439,6 +451,20 @@ class DashboardService
               AND (base_branch_id, document_no) IN ({$pairsStr})
             ORDER BY row_order ASC, base_branch_id ASC
         ", [$budgetYear]);
+
+        $branches = [];
+        foreach ($headers as $h) {
+            $branches[strtoupper(trim($h->base_branch_id))] = ['months' => (int) ($h->actual_month_count ?? 0), 'by_code' => []];
+        }
+        foreach ($rows as $r) {
+            $code = trim((string) ($r->code ?? ''));
+            if ($code !== '') {
+                $branches[strtoupper(trim($r->base_branch_id))]['by_code'][$code] = [
+                    'actual_value' => (float) $r->actual_value,
+                    'growth_rate' => (float) $r->growth_rate,
+                ];
+            }
+        }
 
         if (count($headers) === 1) {
             $h = $headers[0];
@@ -467,7 +493,7 @@ class DashboardService
                 'growth_pct_2' => self::round2($h->growth_pct_2),
                 'growth_pct_3' => self::round2($h->growth_pct_3),
             ];
-            return ['document' => $docMeta, 'by_code' => $byCode, 'by_row_order' => $byRowOrder];
+            return ['document' => $docMeta, 'by_code' => $byCode, 'by_row_order' => $byRowOrder, 'branches' => $branches];
         }
 
         // Consolidated multi-branch
@@ -564,7 +590,43 @@ class DashboardService
             'growth_pct_3' => self::round2(array_sum(array_map(fn($h) => (float) $h->growth_pct_3, $headers)) / count($headers)),
         ];
 
-        return ['document' => $docMeta, 'by_code' => $byCode, 'by_row_order' => $byRowOrder];
+        return ['document' => $docMeta, 'by_code' => $byCode, 'by_row_order' => $byRowOrder, 'branches' => $branches];
+    }
+
+    /**
+     * Sum the branches' monthly amounts, projecting each branch from its own actuals.
+     * A branch without a usable GL Actual Template keeps its documents as they are.
+     */
+    public static function projectBranches(array $branchCodes, array $docsByBranch, array $templatesByBranch, bool $projectionEnabled): array
+    {
+        $byGl = [];
+        $projected = [];
+        $documentsOnly = [];
+
+        foreach ($branchCodes as $rawCode) {
+            $branch = strtoupper(trim($rawCode));
+            $months = $docsByBranch[$branch] ?? [];
+            $template = $templatesByBranch[$branch] ?? null;
+
+            if ($projectionEnabled && $template !== null && $template['months'] > 0) {
+                $months = DashboardProjectionRules::project($months, $template['by_code'], $template['months']);
+                $projected[] = $branch;
+            } else {
+                $documentsOnly[] = $branch;
+            }
+
+            foreach ($months as $gl => $values) {
+                if (! isset($byGl[$gl])) {
+                    $byGl[$gl] = array_values($values);
+                    continue;
+                }
+                foreach ($values as $m => $value) {
+                    $byGl[$gl][$m] += $value;
+                }
+            }
+        }
+
+        return ['by_gl' => $byGl, 'projected_branches' => $projected, 'documents_only_branches' => $documentsOnly];
     }
 
     public static function buildDashboardData(array $branchInfo, int $budgetYear, ?string $costCenter = null): array
@@ -572,8 +634,33 @@ class DashboardService
         $targetCodes = $branchInfo['branch_codes'] ?? [$branchInfo['code']];
         $outline = GlActualTemplateRow::orderBy('row_order')->get()->toArray();
         $actualBundle = self::fetchGlActualTemplateForBranch($targetCodes, $budgetYear);
-        $budgetByGl = self::fetchBranchBudgetByGl($targetCodes, $budgetYear, $costCenter);
 
+        // Actuals are not split by cost center, so a filtered view cannot be projected.
+        $costCenterFiltered = $costCenter !== null && $costCenter !== '' && strtoupper(trim($costCenter)) !== 'ALL';
+        $projection = self::projectBranches(
+            $targetCodes,
+            self::fetchBudgetByBranchAndGl($targetCodes, $budgetYear, $costCenter),
+            $actualBundle['branches'],
+            ! $costCenterFiltered
+        );
+
+        return [
+            'branch' => $branchInfo,
+            'budget_year' => $budgetYear,
+            'cost_center' => $costCenter,
+            'gl_actual_document' => $actualBundle['document'],
+            'projection' => [
+                'cost_center_filtered' => $costCenterFiltered,
+                'projected_branches' => $projection['projected_branches'],
+                'documents_only_branches' => $projection['documents_only_branches'],
+            ],
+            'rows' => self::buildRows($outline, $projection['by_gl'], $actualBundle),
+        ];
+    }
+
+    /** Lay the monthly amounts onto the outline and derive section totals, P&L lines and % of revenue. */
+    public static function buildRows(array $outline, array $budgetByGl, array $actualBundle): array
+    {
         $footerOrderByCode = [];
         foreach ($outline as $r) {
             if ($r['code'] && $r['row_type'] === 'subtotal') {
@@ -611,7 +698,7 @@ class DashboardService
                 $rowActuals[$ordNum] = array_fill_keys(self::ACTUAL_FIELD_KEYS, 0.0);
             }
 
-            if ($rowType === 'gl' && $code !== '') {
+            if (($rowType === 'gl' && $code !== '') || $code === self::INTEREST_ROW_CODE) {
                 $rowMonths[$ordNum] = $budgetByGl[$code] ?? array_fill(0, 12, 0.0);
             } else {
                 $rowMonths[$ordNum] = array_fill(0, 12, 0.0);
@@ -637,7 +724,7 @@ class DashboardService
         }
 
         foreach ($sectionSums as $footerOrd => $monthsList) {
-            $rowMonths[$footerOrd] = array_map([self::class, 'round2'], $monthsList);
+            $rowMonths[$footerOrd] = $monthsList;
         }
 
         $monthsOf = function ($codeKey) use (&$byCodeMeta, &$rowMonths) {
@@ -648,12 +735,13 @@ class DashboardService
         $setMonths = function ($codeKey, $values) use (&$byCodeMeta, &$rowMonths) {
             $ord = $byCodeMeta[$codeKey] ?? null;
             if ($ord !== null) {
-                $rowMonths[$ord] = array_map([self::class, 'round2'], $values);
+                $rowMonths[$ord] = $values;
             }
         };
 
-        $addM = fn($a, $b) => array_map(fn($x, $y) => self::round2($x + $y), $a, $b);
-        $subM = fn($a, $b) => array_map(fn($x, $y) => self::round2($x - $y), $a, $b);
+        // Kept unrounded until output so that rounding errors do not accumulate.
+        $addM = fn($a, $b) => array_map(fn($x, $y) => $x + $y, $a, $b);
+        $subM = fn($a, $b) => array_map(fn($x, $y) => $x - $y, $a, $b);
 
         // FH2 = FH201 + FH202 + FH203
         $fh2 = $addM($addM($monthsOf('FH201'), $monthsOf('FH202')), $monthsOf('FH203'));
@@ -687,37 +775,30 @@ class DashboardService
         $fh8 = $subM($h8, $monthsOf('61700001'));
         $setMonths('FH8', $fh8);
 
+        $interestTotal = array_sum($monthsOf(self::INTEREST_ROW_CODE));
+        $totalAdjustments = ['FH7' => $interestTotal, 'H8' => -$interestTotal, 'FH8' => -$interestTotal];
+        $revenue = $monthsOf('FH101');
+        $revenueTotal = array_sum($revenue);
+
         $outputRows = [];
         foreach ($outline as $item) {
             $ordNum = (int) $item['row_order'];
             $code = trim((string) ($item['code'] ?? ''));
             $rowType = $item['row_type'];
             $months = $rowMonths[$ordNum];
-            $budgetTotal = self::round2(array_sum($months));
+            $budgetTotal = self::round2(array_sum($months) + ($totalAdjustments[$code] ?? 0));
             $actuals = $rowActuals[$ordNum];
 
+            $yearlyBase = isset(self::YEARLY_PCT_BASES[$code])
+                ? array_sum(array_map(fn ($c) => array_sum($monthsOf($c)), self::YEARLY_PCT_BASES[$code]))
+                : $revenueTotal;
+
             $pcts = [];
-            if ($rowType === 'subtotal') {
-                foreach ($months as $mVal) {
-                    $pcts[] = $mVal != 0.0 ? 100.0 : 0.0;
-                }
-            } elseif ($rowType === 'gl') {
-                $footerOrd = $leafToFooter[$ordNum] ?? null;
-                if ($footerOrd !== null) {
-                    $denomMonths = $rowMonths[$footerOrd];
-                    for ($m = 0; $m < 12; $m++) {
-                        $denom = $denomMonths[$m];
-                        $pcts[] = $denom != 0.0 ? self::round2(($months[$m] * 100.0) / $denom) : 0.0;
-                    }
-                } elseif (in_array($code, self::STANDALONE_GL_CODES, true)) {
-                    foreach ($months as $mVal) {
-                        $pcts[] = $mVal != 0.0 ? 100.0 : 0.0;
-                    }
-                } else {
-                    $pcts = array_fill(0, 12, 0.0);
-                }
-            } else {
-                $pcts = array_fill(0, 12, 0.0);
+            for ($m = 0; $m < 12; $m++) {
+                // H6/H8 are header rows with amounts; the workbook leaves only the interest line without a %.
+                $pcts[] = $code !== self::INTEREST_ROW_CODE && $revenue[$m] != 0.0
+                    ? self::round2(($months[$m] * 100.0) / $revenue[$m])
+                    : 0.0;
             }
 
             $annVal = $actuals['annualized_value'];
@@ -750,22 +831,18 @@ class DashboardService
                 'growth_rate' => $actuals['growth_rate'],
                 'total' => $budgetTotal,
                 'diff_vs_actual' => $diffVsActual,
+                // Taken from the yearly totals, so the interest line has one too.
+                'pct_total' => $yearlyBase != 0.0 ? self::round2(($budgetTotal * 100.0) / $yearlyBase) : 0.0,
             ];
 
             for ($m = 0; $m < 12; $m++) {
-                $rowDict[self::MONTH_KEYS[$m]] = $months[$m];
+                $rowDict[self::MONTH_KEYS[$m]] = self::round2($months[$m]);
                 $rowDict[self::PCT_KEYS[$m]] = $pcts[$m];
             }
 
             $outputRows[] = $rowDict;
         }
 
-        return [
-            'branch' => $branchInfo,
-            'budget_year' => $budgetYear,
-            'cost_center' => $costCenter,
-            'gl_actual_document' => $actualBundle['document'],
-            'rows' => $outputRows,
-        ];
+        return $outputRows;
     }
 }

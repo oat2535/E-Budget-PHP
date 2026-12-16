@@ -166,7 +166,7 @@
                     <thead id="dashboard-table-head"></thead>
                     <tbody id="dashboard-table-body">
                         <tr>
-                            <td colspan="35" class="dashboard-idle-cell">
+                            <td colspan="36" class="dashboard-idle-cell">
                                 <div class="dashboard-idle-banner text-muted">
                                     {{ $selected_branch ? 'กำลังเตรียมข้อมูล Dashboard...' : 'กรุณาเลือกสาขาเพื่อแสดงข้อมูลในตาราง' }}
                                 </div>
@@ -192,5 +192,5 @@
 
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
-<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261121_03"></script>
+<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261216_02"></script>
 @endsection

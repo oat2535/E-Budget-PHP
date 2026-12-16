@@ -213,13 +213,12 @@
     function renderTableHeader() {
         if (!el.thead) return;
         const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const pctLabels = ['pct_jan', 'pct_feb', 'pct_mar', 'pct_apr', 'pct_may', 'pct_jun', 'pct_jul', 'pct_aug', 'pct_sep', 'pct_oct', 'pct_nov', 'pct_dec'];
 
         let groupRow = '<tr class="hdr-group">';
         groupRow += '<th colspan="3" class="grp-identity sticky-col-span-3">โครงสร้าง P&amp;L (GL Template)</th>';
         groupRow += '<th colspan="5" class="grp-actual">GL Actual Baseline</th>';
         groupRow += '<th colspan="13" class="grp-budget col-monthly">Budget รายเดือน (บาท)</th>';
-        groupRow += '<th colspan="12" class="grp-pct col-pct">สัดส่วน % ในหมวดย่อย (Query)</th>';
+        groupRow += '<th colspan="13" class="grp-pct col-pct">สัดส่วน % ต่อรายได้รวม</th>';
         groupRow += '<th colspan="2" class="grp-compare col-compare-only">สรุปเทียบ Actual (12M)</th>';
         groupRow += '</tr>';
 
@@ -238,9 +237,10 @@
         });
         colRow += '<th class="col-monthly">Total</th>';
 
-        pctLabels.forEach(function (p) {
-            colRow += '<th class="col-pct">' + p + '</th>';
+        monthShort.forEach(function (m) {
+            colRow += '<th class="col-pct">' + m + '</th>';
         });
+        colRow += '<th class="col-pct" title="สัดส่วนต่อรายได้รวมทั้งปี ยกเว้น 51000002, 51000004 เทียบรายได้ 41100001+41200003 / 51000003 เทียบ 41100002 / 52000008 เทียบ 41100001">Total</th>';
 
         colRow += '<th class="col-compare-only">Budget Total</th>';
         colRow += '<th class="col-compare-only">Diff (Budget - x12)</th>';
@@ -262,9 +262,10 @@
         return '<td class="' + classes.join(' ') + '">' + formatNum2(num) + '</td>';
     }
 
-    function pctCellHtml(value) {
+    function pctCellHtml(value, extraClass) {
         const num = Number(value || 0);
         const classes = ['pct-cell', 'col-pct'];
+        if (extraClass) classes.push(extraClass);
         if (Math.abs(num) < 0.005) {
             classes.push('val-zero');
         } else if (num < 0) {
@@ -337,7 +338,7 @@
                     '<div class="small text-muted">กรุณาเลือกสาขา (TLPH) จากตัวเลือกด้านบนเพื่อโหลดและแสดงข้อมูลในตาราง</div>' +
                     '</div>';
             }
-            el.tbody.innerHTML = '<tr><td colspan="35" class="dashboard-idle-cell">' + bannerHtml + '</td></tr>';
+            el.tbody.innerHTML = '<tr><td colspan="36" class="dashboard-idle-cell">' + bannerHtml + '</td></tr>';
         }
         setLoading(false);
         syncTopScrollBar();
@@ -355,7 +356,7 @@
         }
 
         if (!rows.length) {
-            el.tbody.innerHTML = '<tr><td colspan="35" class="text-center py-4 text-muted">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
+            el.tbody.innerHTML = '<tr><td colspan="36" class="text-center py-4 text-muted">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
             syncTopScrollBar();
             return;
         }
@@ -382,6 +383,7 @@
             for (let p = 0; p < PCT_KEYS.length; p++) {
                 tr += pctCellHtml(r[PCT_KEYS[p]]);
             }
+            tr += pctCellHtml(r.pct_total, 'fw-bold');
 
             tr += numCellHtml(r.total, 'col-compare-only fw-bold');
             tr += numCellHtml(r.diff_vs_actual, 'col-compare-only');
@@ -390,6 +392,17 @@
         }
         el.tbody.innerHTML = htmlParts.join('');
         syncTopScrollBar();
+    }
+
+    function projectionBadgeHtml(projection) {
+        if (!projection) return '';
+        if (projection.cost_center_filtered) {
+            return '<span class="badge bg-warning text-dark me-2">กรอง Cost Center: แสดงเฉพาะยอดเอกสาร ไม่รวมประมาณการจาก Actual</span>';
+        }
+        const skipped = projection.documents_only_branches || [];
+        if (!skipped.length) return '';
+        return '<span class="badge bg-warning text-dark me-2" title="' + escapeHtml(skipped.join(', ')) + '">' +
+            'ไม่มี GL Actual ' + skipped.length + ' สาขา: แสดงเฉพาะยอดเอกสาร</span>';
     }
 
     function renderMetaStrip(payload) {
@@ -416,13 +429,15 @@
             escapeHtml(branchLabel) + '</span>' +
             '<span class="badge bg-secondary me-2">ปีงบประมาณ: ' + escapeHtml(year) + '</span>';
 
+        const projectionText = projectionBadgeHtml(payload && payload.projection);
+
         if (!doc) {
-            el.metaStrip.innerHTML = branchText + ccText +
+            el.metaStrip.innerHTML = branchText + ccText + projectionText +
                 '<span class="badge bg-warning text-dark">GL Actual Template: ยังไม่พบข้อมูลปี ' + escapeHtml(year) + '</span>';
             return;
         }
 
-        el.metaStrip.innerHTML = branchText + ccText +
+        el.metaStrip.innerHTML = branchText + ccText + projectionText +
             '<span class="badge bg-info text-dark me-2">GL Actual: ' + escapeHtml(doc.document_no) + '</span>' +
             '<span class="badge bg-light text-dark border me-2">Actual: ' + escapeHtml(doc.actual_month_count) + ' เดือน</span>' +
             '<span class="badge bg-light text-dark border">%โต 1/2/3: ' +

@@ -53,6 +53,7 @@ class XlsxExportServiceTest extends TestCase
                     'total' => 330000.50,
                     'pct_jan' => 0, 'pct_feb' => 0, 'pct_mar' => 0, 'pct_apr' => 0, 'pct_may' => 0, 'pct_jun' => 0,
                     'pct_jul' => 0, 'pct_aug' => 0, 'pct_sep' => 0, 'pct_oct' => 0, 'pct_nov' => 0, 'pct_dec' => 0,
+                    'pct_total' => 61.88,
                 ],
             ],
         ];
@@ -79,6 +80,10 @@ class XlsxExportServiceTest extends TestCase
         $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
         $this->assertStringContainsString('41100001', $sheetXml);
         $this->assertStringContainsString('330000.50', $sheetXml);
+        foreach (['Jan', 'Dec', 'Total', '% Jan', '% Dec', '% Total'] as $header) {
+            $this->assertStringContainsString("<t>{$header}</t>", $sheetXml);
+        }
+        $this->assertStringContainsString('<v>61.88</v>', $sheetXml);
 
         $zip->close();
         @unlink($tmpFile);

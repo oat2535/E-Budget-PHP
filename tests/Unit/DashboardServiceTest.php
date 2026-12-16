@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Models\GlActualTemplateRow;
 use App\Models\SystemSetting;
 use App\Services\BudgetRoleService;
 use App\Services\DashboardService;
@@ -54,5 +55,139 @@ class DashboardServiceTest extends TestCase
         $this->assertContains('H6', DashboardService::PNL_SUMMARY_CODES);
         $this->assertContains('H8', DashboardService::PNL_SUMMARY_CODES);
         $this->assertContains('FH8', DashboardService::PNL_SUMMARY_CODES);
+    }
+
+    private function months(float $value): array
+    {
+        return array_fill(0, 12, $value);
+    }
+
+    private function template(int $months, array $actuals): array
+    {
+        return [
+            'months' => $months,
+            'by_code' => array_map(fn ($v) => ['actual_value' => $v, 'growth_rate' => 0.0], $actuals),
+        ];
+    }
+
+    private function rowsByCode(array $budgetByGl): array
+    {
+        $outline = GlActualTemplateRow::orderBy('row_order')->get()->toArray();
+        $rows = DashboardService::buildRows($outline, $budgetByGl, ['by_code' => [], 'by_row_order' => []]);
+
+        return array_column($rows, null, 'general_ledger_code');
+    }
+
+    public function test_project_branches_projects_each_branch_with_its_own_actuals(): void
+    {
+        $result = DashboardService::projectBranches(
+            ['AP', 'SN', 'PM'],
+            ['PM' => ['41100001' => $this->months(5), '60700003' => $this->months(7)]],
+            ['AP' => $this->template(10, ['60700003' => 100.0]), 'SN' => $this->template(5, ['60700003' => 100.0])],
+            true
+        );
+
+        // AP 100/10 + SN 100/5 + PM documents (no template)
+        $this->assertEqualsWithDelta(37.0, $result['by_gl']['60700003'][0], 0.0001);
+        $this->assertEqualsWithDelta(5.0, $result['by_gl']['41100001'][11], 0.0001);
+        $this->assertSame(['AP', 'SN'], $result['projected_branches']);
+        $this->assertSame(['PM'], $result['documents_only_branches']);
+    }
+
+    public function test_project_branches_shows_documents_only_when_projection_is_off(): void
+    {
+        $result = DashboardService::projectBranches(
+            ['AP'],
+            ['AP' => ['60700003' => $this->months(7)]],
+            ['AP' => $this->template(10, ['60700003' => 100.0])],
+            false
+        );
+
+        $this->assertEqualsWithDelta(7.0, $result['by_gl']['60700003'][0], 0.0001);
+        $this->assertSame([], $result['projected_branches']);
+    }
+
+    public function test_percent_columns_are_shares_of_total_revenue(): void
+    {
+        $rows = $this->rowsByCode([
+            '41100001' => $this->months(150),
+            '41100002' => $this->months(50),
+            '60700003' => $this->months(20),
+        ]);
+
+        $this->assertSame(75.0, $rows['41100001']['pct_jan']);
+        $this->assertSame(100.0, $rows['FH101']['pct_jan']);
+        $this->assertSame(10.0, $rows['60700003']['pct_jan']);
+        $this->assertSame(10.0, $rows['FH308']['pct_dec']);
+    }
+
+    public function test_interest_line_is_deducted_in_totals_but_not_in_months(): void
+    {
+        $rows = $this->rowsByCode([
+            '41100001' => $this->months(100),
+            'H7' => $this->months(2),
+            '61500002' => $this->months(3),
+        ]);
+
+        $this->assertSame(2.0, $rows['H7']['january']);
+        $this->assertSame(24.0, $rows['H7']['total']);
+        $this->assertSame(3.0, $rows['FH7']['january']);
+        $this->assertSame(60.0, $rows['FH7']['total']);
+        $this->assertSame(97.0, $rows['H8']['january']);
+        $this->assertSame(1140.0, $rows['H8']['total']);
+        $this->assertSame(1140.0, $rows['FH8']['total']);
+        $this->assertSame(0.0, $rows['H7']['pct_jan']);
+        // H6 and H8 are profit lines even though the outline types them as headers
+        $this->assertSame(100.0, $rows['H6']['pct_jan']);
+        $this->assertSame(97.0, $rows['H8']['pct_jan']);
+    }
+
+    public function test_yearly_percent_is_the_row_total_over_total_revenue(): void
+    {
+        $months = $this->months(0);
+        $months[0] = 600.0;
+
+        // revenue total 1200, interest total 24
+        $rows = $this->rowsByCode([
+            '41100001' => $this->months(75),
+            '41100002' => $this->months(25),
+            '60700003' => $months,
+            'H7' => $this->months(2),
+        ]);
+
+        $this->assertSame(75.0, $rows['41100001']['pct_total']);
+        $this->assertSame(100.0, $rows['FH101']['pct_total']);
+        // from the yearly totals, not an average of the monthly percentages
+        $this->assertSame(50.0, $rows['60700003']['pct_total']);
+        $this->assertSame(2.0, $rows['H7']['pct_total']);
+        $this->assertSame(2.0, $rows['FH7']['pct_total']);
+    }
+
+    public function test_yearly_percent_of_cost_lines_uses_their_own_revenue(): void
+    {
+        $rows = $this->rowsByCode([
+            '41100001' => $this->months(60),
+            '41200003' => $this->months(20),
+            '41100002' => $this->months(120),
+            '51000002' => $this->months(8),
+            '51000003' => $this->months(30),
+            '51000004' => $this->months(-4),
+            '52000008' => $this->months(12),
+        ]);
+
+        // revenue total per month is 200
+        $this->assertSame(10.0, $rows['51000002']['pct_total']);
+        $this->assertSame(-5.0, $rows['51000004']['pct_total']);
+        $this->assertSame(25.0, $rows['51000003']['pct_total']);
+        $this->assertSame(20.0, $rows['52000008']['pct_total']);
+        // monthly columns stay on total revenue
+        $this->assertSame(4.0, $rows['51000002']['pct_jan']);
+    }
+
+    public function test_yearly_percent_is_zero_without_revenue(): void
+    {
+        $rows = $this->rowsByCode(['60700003' => $this->months(10)]);
+
+        $this->assertSame(0.0, $rows['60700003']['pct_total']);
     }
 }
