@@ -24,6 +24,7 @@
         branchSelectInstance: null,
         costCenterSelectInstance: null,
         yearSelectInstance: null,
+        loadController: null,
     };
 
     const el = {};
@@ -454,6 +455,11 @@
             return;
         }
 
+        // Only the latest filter selection may update the table.
+        if (state.loadController) state.loadController.abort();
+        const controller = new AbortController();
+        state.loadController = controller;
+
         showError('');
         setLoading(true);
         try {
@@ -466,18 +472,21 @@
             const resp = await fetch(url.toString(), {
                 method: 'GET',
                 credentials: 'same-origin',
+                signal: controller.signal,
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json',
                 },
             });
             const data = await window.handleFetchApiResponse(resp);
+            if (controller !== state.loadController) return;
             state.hasLoaded = true;
             state.payload = data;
             state.rows = data.rows || [];
             renderMetaStrip(data);
             renderTableBody();
         } catch (err) {
+            if (controller !== state.loadController) return;
             if (err && err.message !== 'SESSION_EXPIRED') {
                 showError((err && err.message) || 'ไม่สามารถโหลดข้อมูล Dashboard ได้');
                 if (typeof window.handleFetchApiError === 'function') {
@@ -485,7 +494,7 @@
                 }
             }
         } finally {
-            setLoading(false);
+            if (controller === state.loadController) setLoading(false);
         }
     }
 
@@ -645,22 +654,6 @@
 
     function bindEvents() {
         bindHorizontalScrollSync();
-        if (el.yearSelect) {
-            el.yearSelect.addEventListener('change', function () {
-                const branch = getSelectedBranch();
-                if (!branch) return;
-                if (!state.hasLoaded && el.branchLockedInput) return;
-                loadDashboardData();
-            });
-        }
-        if (el.costCenterSelect) {
-            el.costCenterSelect.addEventListener('change', function () {
-                const branch = getSelectedBranch();
-                if (!branch) return;
-                if (!state.hasLoaded && el.branchLockedInput) return;
-                loadDashboardData();
-            });
-        }
         if (el.btnRefresh) {
             el.btnRefresh.addEventListener('click', function () {
                 if (getSelectedBranch()) {
