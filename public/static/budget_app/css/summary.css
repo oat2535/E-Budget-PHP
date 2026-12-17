@@ -408,17 +408,37 @@ body.theme-dark {
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
-.summary-fs-title {
-    font-weight: 700;
-    color: var(--sm-accent);
+/* The Summary menu in the bar: same buttons as the page header, drawn for a light surface. */
+.bd-tabs--bar {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+}
+
+.bd-tabs--bar .bd-tab {
+    padding: 0.25rem 0.75rem;
+    border-color: var(--sm-line);
+    color: var(--sm-text);
+    font-size: 0.78rem;
     white-space: nowrap;
 }
 
+.bd-tabs--bar .bd-tab:hover,
+.bd-tabs--bar .bd-tab:focus-visible {
+    background: var(--sm-head);
+    color: var(--sm-accent);
+}
+
+.bd-tabs--bar .bd-tab.active {
+    background: var(--sm-accent);
+    border-color: var(--sm-accent);
+    color: var(--sm-surface); /* white on teal in light, navy on mint in dark: both above 4.5:1 */
+}
+
 .summary-fs-subtitle {
-    margin-left: 0.5rem;
     font-size: 0.8rem;
     font-weight: 500;
     color: var(--sm-muted);
+    white-space: nowrap;
 }
 
 .summary-fs-filters {
@@ -433,8 +453,9 @@ body.theme-dark {
     white-space: nowrap;
 }
 
-/* Narrow screens: title and exit button on the first line, filters on their own line. */
-@media (max-width: 991.98px) {
+/* Wide screens (1600px+): menu, year line, filters and exit button on one line.
+   Below that the filters take their own line, so branch names are not cut short. */
+@media (max-width: 1599.98px) {
     .summary-fs-filters {
         order: 3;
         flex-basis: 100%;
@@ -442,7 +463,24 @@ body.theme-dark {
     }
 }
 
+/* Tablets: menu and exit button first, then the year line, then the filters. */
+@media (max-width: 991.98px) {
+    .summary-fs-exit {
+        order: 1;
+    }
+
+    .summary-fs-subtitle {
+        order: 2;
+        flex-basis: 100%;
+    }
+}
+
+/* Phones: the menu buttons wrap instead of pushing the bar wider than the screen. */
 @media (max-width: 575.98px) {
+    .bd-tabs--bar {
+        flex-wrap: wrap;
+    }
+
     #summary-report.is-fullscreen {
         padding: 0 0.75rem 1rem;
     }

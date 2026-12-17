@@ -5,7 +5,7 @@
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261218_01" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261218_02" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_breakdown.css') }}?v=20261217_03" />
 @endsection
 
@@ -49,7 +49,7 @@
     </div>
 
     <div id="summary-report" class="summary-report" data-eb-fullscreen>
-        @include('budget.partials.summary_fullscreen_bar', ['title' => $report_title, 'subtitle' => $yearLine])
+        @include('budget.partials.summary_fullscreen_bar', ['active' => $report, 'subtitle' => $yearLine])
 
         <div id="summary-error" class="alert alert-danger d-none" role="alert"></div>
 
@@ -69,7 +69,7 @@
 
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
-<script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_01"></script>
+<script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_02"></script>
 <script src="{{ asset('static/budget_app/js/summary_menu.js') }}?v=20261218_01"></script>
 <script src="{{ asset('static/budget_app/js/summary_breakdown.js') }}?v=20261218_01" id="summary-script"
     data-api-url="{{ route('api_summary_breakdown_data', $report) }}"

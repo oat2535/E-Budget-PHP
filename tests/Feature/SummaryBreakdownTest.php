@@ -89,6 +89,36 @@ class SummaryBreakdownTest extends TestCase
         }
     }
 
+    public function test_fullscreen_bar_has_a_button_to_every_summary_page_that_stays_fullscreen(): void
+    {
+        $admin = $this->admin();
+        $pages = ['overview' => route('budget_summary_overview')];
+        foreach (BudgetBreakdownService::slugs() as $slug) {
+            $pages[$slug] = route('budget_summary_breakdown', $slug);
+        }
+
+        foreach ($pages as $active => $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            $dom = new \DOMDocument;
+            $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new \DOMXPath($dom);
+            $menu = '//*[@id="summary-report"]//*[contains(concat(" ", normalize-space(@class), " "), " summary-fs-bar ")]//nav';
+
+            // One menu in the fullscreen bar, with a link to each of the 5 pages, in menu order.
+            $this->assertSame(1, $xpath->query($menu)->length, "{$active}: menu in the fullscreen bar");
+            $hrefs = array_map(fn ($a) => $a->getAttribute('href'), iterator_to_array($xpath->query($menu.'//a')));
+            $this->assertSame(array_values($pages), $hrefs, "{$active}: a button to every Summary page");
+
+            // Each link keeps the filters and asks the next page to open fullscreen too.
+            $this->assertSame(5, $xpath->query($menu.'//a[@data-keep-filters][@data-eb-fullscreen-keep="summary-report"]')->length, "{$active}: links keep filters and fullscreen");
+
+            // The current page is marked for screen readers and styling.
+            $current = $xpath->query($menu.'//a[@aria-current="page"]');
+            $this->assertSame(1, $current->length, "{$active}: one current page");
+            $this->assertSame($url, $current->item(0)->getAttribute('href'), "{$active}: the current page is marked");
+        }
+    }
+
     public function test_page_opens_on_a_listed_budget_year_from_the_address(): void
     {
         // Pretend the budget tables also hold an earlier year, so it is offered in the dropdown.

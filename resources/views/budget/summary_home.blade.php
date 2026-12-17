@@ -3,7 +3,7 @@
 @section('title', 'E-Budget Summary')
 
 @section('extra_css')
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261217_02" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261218_02" />
 @endsection
 
 @php
