@@ -856,5 +856,5 @@
         needsBranchSelection: {{ ($needs_branch_selection ?? false) ? 'true' : 'false' }}
     };
 </script>
-<script src="{{ asset('static/budget_app/js/budget_list.js') }}?v=20261202_01"></script>
+<script src="{{ asset('static/budget_app/js/budget_list.js') }}?v=20261216_01"></script>
 @endsection
