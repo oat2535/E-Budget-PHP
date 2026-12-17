@@ -22,7 +22,9 @@
         <link href="{{ asset('static/budget_app/css/theme-override.css') }}?v=20261120_01" rel="stylesheet" />
         <link href="{{ asset('static/budget_app/css/polish.css') }}?v=20261120_01" rel="stylesheet" />
         @yield('extra_css')
-        <link rel="icon" type="image/jpeg" href="{{ asset('static/budget_app/assets/img/coins.jpg') }}" />
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('static/budget_app/assets/img/favicon-32.png') }}?v=20261217_01" />
+        <link rel="icon" type="image/svg+xml" href="{{ asset('static/budget_app/assets/img/favicon.svg') }}?v=20261217_01" />
+        <link rel="apple-touch-icon" href="{{ asset('static/budget_app/assets/img/apple-touch-icon.png') }}?v=20261217_01" />
         <script data-search-pseudo-elements defer src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/js/all.min.js" crossorigin="anonymous"></script>
         <script defer src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js" crossorigin="anonymous"></script>
         <!-- SweetAlert2 -->

@@ -12,7 +12,9 @@
         <link rel="preload" as="font" type="font/otf" href="{{ asset('static/budget_app/assets/fonts/metropolis/Metropolis-Regular.otf') }}" crossorigin>
         <link rel="preload" as="font" type="font/otf" href="{{ asset('static/budget_app/assets/fonts/metropolis/Metropolis-Bold.otf') }}" crossorigin>
         <link href="{{ asset('static/budget_app/css/styles.css') }}?v=20261120_03" rel="stylesheet" />
-        <link rel="icon" type="image/jpeg" href="{{ asset('static/budget_app/assets/img/coins.jpg') }}" />
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('static/budget_app/assets/img/favicon-32.png') }}?v=20261217_01" />
+        <link rel="icon" type="image/svg+xml" href="{{ asset('static/budget_app/assets/img/favicon.svg') }}?v=20261217_01" />
+        <link rel="apple-touch-icon" href="{{ asset('static/budget_app/assets/img/apple-touch-icon.png') }}?v=20261217_01" />
         <style>
             body {
                 background-color: #f4f6f9; /* Light grey background */
