@@ -286,6 +286,21 @@ class DashboardService
         return $years;
     }
 
+    /**
+     * Names a cost center may be stored under on budget documents: as given, its canonical
+     * master name, and the short prefix before "(" (older documents keep only that).
+     *
+     * @return string[]
+     */
+    public static function costCenterNameVariants(string $costCenter): array
+    {
+        $raw = trim($costCenter);
+        $canonical = BudgetService::resolveCanonicalCostCenterName($raw);
+        $shortPrefix = str_contains($raw, '(') ? trim(explode('(', $raw)[0]) : null;
+
+        return array_values(array_unique(array_filter([$raw, $canonical, $shortPrefix])));
+    }
+
     public static function buildMonthlyBudgetSqlAndParams(array $branchCodes, int $budgetYear, ?string $costCenter = null): array
     {
         $codes = array_values(array_unique(array_filter(array_map('trim', $branchCodes))));
@@ -294,11 +309,7 @@ class DashboardService
 
         $ccFilterClause = '';
         if ($costCenter !== null && $costCenter !== '' && strtoupper(trim($costCenter)) !== 'ALL') {
-            $rawCc = trim($costCenter);
-            $canonicalCc = BudgetService::resolveCanonicalCostCenterName($rawCc);
-            $shortPrefix = str_contains($rawCc, '(') ? trim(explode('(', $rawCc)[0]) : null;
-            $filterItems = array_unique(array_filter([$rawCc, $canonicalCc, $shortPrefix]));
-            $safeItems = implode("','", array_map('addslashes', $filterItems));
+            $safeItems = implode("','", array_map('addslashes', self::costCenterNameVariants($costCenter)));
             $ccFilterClause = "AND v.cost_center_name IN ('{$safeItems}')";
         }
 

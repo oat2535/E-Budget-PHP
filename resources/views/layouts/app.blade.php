@@ -163,6 +163,11 @@
             <div class="nav-link-icon"><i data-feather="bar-chart-2"></i></div>
             Dashboard
         </a>
+
+        <a class="nav-link {{ request()->routeIs('budget_summary', 'budget_summary_overview', 'budget_summary_breakdown') ? 'active' : '' }}" href="{{ route('budget_summary') }}">
+            <div class="nav-link-icon"><i data-feather="pie-chart"></i></div>
+            Summary
+        </a>
         @endif
         
         <a class="nav-link {{ request()->routeIs('budget_list') ? 'active' : '' }}" href="{{ route('budget_list') }}">

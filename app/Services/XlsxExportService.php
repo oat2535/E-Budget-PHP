@@ -147,9 +147,181 @@ class XlsxExportService
         }
 
         $parts[] = '</sheetData></worksheet>';
-        $sheetXml = implode('', $parts);
 
-        // Build ZIP in memory
+        return self::package(implode('', $parts), 'Dashboard');
+    }
+
+    /** The Summary page's table: previous year, budget year and their difference. */
+    public static function buildSummaryXlsx(array $summary): string
+    {
+        $widths = [46, 17, 12, 17, 12, 17, 14];
+        // Columns B-G: true = percentage
+        $isPct = [false, true, false, true, false, true];
+        // Row type => [text style, amount style, percentage style]
+        $styles = ['item' => [3, 14, 15], 'subtotal' => [6, 16, 17], 'result' => [9, 18, 19]];
+
+        $text = fn (string $ref, int $style, string $value) => "<c r=\"{$ref}\" s=\"{$style}\" t=\"inlineStr\"><is><t>".self::sanitizeText($value).'</t></is></c>';
+        $blank = fn (string $ref, int $style) => "<c r=\"{$ref}\" s=\"{$style}\"/>";
+        $row = fn (int $number, array $cells) => "<row r=\"{$number}\" ht=\"20\" customHeight=\"1\">".implode('', $cells).'</row>';
+
+        $sheetRows = [
+            $row(1, [
+                $text('A1', 1, 'รายละเอียด'),
+                $text('B1', 1, 'ปี '.$summary['previous_label']), $blank('C1', 1),
+                $text('D1', 1, 'ปี '.$summary['current_label']), $blank('E1', 1),
+                $text('F1', 1, 'ผลต่าง'), $blank('G1', 1),
+            ]),
+            $row(2, array_map(
+                fn (string $column, string $label) => $text("{$column}2", 1, $label),
+                ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+                ['', 'ยอด (บาท)', 'สัดส่วน', 'ยอด (บาท)', 'สัดส่วน', 'ยอด (บาท)', '% การเปลี่ยน']
+            )),
+        ];
+
+        $number = 2;
+        $section = null;
+        foreach ($summary['rows'] as $line) {
+            if ($line['section'] !== $section) {
+                $section = $line['section'];
+                $number++;
+                $sheetRows[] = $row($number, array_merge(
+                    [$text("A{$number}", 12, $summary['sections'][$section])],
+                    array_map(fn (string $column) => $blank($column.$number, 12), ['B', 'C', 'D', 'E', 'F', 'G'])
+                ));
+            }
+
+            $number++;
+            [$textStyle, $amountStyle, $pctStyle] = $styles[$line['type']] ?? $styles['item'];
+            $values = [
+                $line['previous']['amount'] ?? null,
+                $line['previous']['pct'] ?? null,
+                $line['current']['amount'],
+                $line['current']['pct'],
+                $line['diff'],
+                $line['change_pct'],
+            ];
+            $cells = [$text("A{$number}", $textStyle, $line['label'])];
+            foreach ($values as $index => $value) {
+                $ref = self::colLetter($index + 2).$number;
+                $style = $isPct[$index] ? $pctStyle : $amountStyle;
+                // Excel keeps percentages as fractions; a missing figure stays an empty cell, not 0.
+                $cells[] = $value === null
+                    ? $blank($ref, $style)
+                    : "<c r=\"{$ref}\" s=\"{$style}\"><v>".round($isPct[$index] ? $value / 100 : $value, $isPct[$index] ? 6 : 2).'</v></c>';
+            }
+            $sheetRows[] = $row($number, $cells);
+        }
+
+        $cols = '';
+        foreach ($widths as $index => $width) {
+            $column = $index + 1;
+            $cols .= "<col min=\"{$column}\" max=\"{$column}\" width=\"{$width}\" customWidth=\"1\"/>";
+        }
+
+        return self::package(
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            ."<dimension ref=\"A1:G{$number}\"/>"
+            .'<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'
+            .'<sheetFormatPr defaultRowHeight="19"/>'
+            ."<cols>{$cols}</cols>"
+            .'<sheetData>'.implode('', $sheetRows).'</sheetData>'
+            .'<mergeCells count="4"><mergeCell ref="A1:A2"/><mergeCell ref="B1:C1"/><mergeCell ref="D1:E1"/><mergeCell ref="F1:G1"/></mergeCells>'
+            .'</worksheet>',
+            'Summary'
+        );
+    }
+
+    /**
+     * A Summary sub-page (VET / NON VET / FIX ASSET / EXPENSE): its sections stacked on one sheet,
+     * each with a title band, a header row, then rows of Jan–Dec + Total as real numbers.
+     */
+    public static function buildBreakdownXlsx(array $breakdown): string
+    {
+        $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Total'];
+        $labelColumns = max(1, ...array_map(fn (array $s) => count($s['label_headers']), $breakdown['sections']));
+        $lastColumn = self::colLetter($labelColumns + count($months));
+        // Row type => [text style, number style for counts, number style for money]
+        $styles = ['group' => [6, 6, 6], 'item' => [3, 14, 4], 'subtotal' => [6, 16, 7], 'total' => [9, 18, 10]];
+
+        $text = fn (string $ref, int $style, string $value) => "<c r=\"{$ref}\" s=\"{$style}\" t=\"inlineStr\"><is><t>".self::sanitizeText($value).'</t></is></c>';
+        $blank = fn (string $ref, int $style) => "<c r=\"{$ref}\" s=\"{$style}\"/>";
+        $row = fn (int $number, array $cells) => "<row r=\"{$number}\" ht=\"20\" customHeight=\"1\">".implode('', $cells).'</row>';
+        // One label (or blank) per label column, then the given cells for each month column.
+        $band = function (int $number, int $style, array $labels, ?callable $monthCell = null) use ($text, $blank, $labelColumns, $months): array {
+            $cells = [];
+            for ($c = 1; $c <= $labelColumns + count($months); $c++) {
+                $ref = self::colLetter($c).$number;
+                if ($c <= $labelColumns) {
+                    $cells[] = isset($labels[$c - 1]) ? $text($ref, $style, (string) $labels[$c - 1]) : $blank($ref, $style);
+                } else {
+                    $cells[] = $monthCell ? $monthCell($ref, $c - $labelColumns - 1) : $blank($ref, $style);
+                }
+            }
+
+            return $cells;
+        };
+
+        $heading = 'Summary · '.$breakdown['title'].' — '.$breakdown['branch']['code'].' '.$breakdown['branch']['name']
+            .' · ปีงบประมาณ '.$breakdown['year_label']
+            .($breakdown['cost_center'] ? ' · Cost Center: '.$breakdown['cost_center'] : '');
+        $sheetRows = [$row(1, [$text('A1', 9, $heading)])];
+        $merges = ["<mergeCell ref=\"A1:{$lastColumn}1\"/>"];
+        $number = 1;
+
+        foreach ($breakdown['sections'] as $section) {
+            $number += 2;
+            $sheetRows[] = $row($number, $band($number, 12, [$section['title'].' ('.$section['unit_label'].')']));
+            $merges[] = "<mergeCell ref=\"A{$number}:{$lastColumn}{$number}\"/>";
+
+            $number++;
+            $headerLabels = array_pad($section['label_headers'], $labelColumns, '');
+            $sheetRows[] = $row($number, $band($number, 1, $headerLabels, fn (string $ref, int $i) => $text($ref, 1, $months[$i])));
+
+            if ($section['rows'] === []) {
+                $number++;
+                $sheetRows[] = $row($number, [$text("A{$number}", 3, 'ไม่มีข้อมูล')]);
+                continue;
+            }
+
+            foreach ($section['rows'] as $line) {
+                $number++;
+                [$textStyle, $countStyle, $moneyStyle] = $styles[$line['type']] ?? $styles['item'];
+                $numberStyle = $section['unit'] === 'count' ? $countStyle : $moneyStyle;
+                $values = $line['months'] === null ? null : array_merge($line['months'], [$line['total']]);
+                $sheetRows[] = $row($number, $band(
+                    $number,
+                    $textStyle,
+                    $line['labels'],
+                    $values === null ? null : fn (string $ref, int $i) => "<c r=\"{$ref}\" s=\"{$numberStyle}\"><v>".round((float) $values[$i], 2).'</v></c>'
+                ));
+            }
+        }
+
+        $cols = '';
+        for ($c = 1; $c <= $labelColumns + count($months); $c++) {
+            $width = $c <= $labelColumns ? ($c === 1 ? 40 : 30) : ($c === $labelColumns + count($months) ? 16 : 13);
+            $cols .= "<col min=\"{$c}\" max=\"{$c}\" width=\"{$width}\" customWidth=\"1\"/>";
+        }
+        $firstNumber = self::colLetter($labelColumns + 1);
+
+        return self::package(
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            ."<dimension ref=\"A1:{$lastColumn}{$number}\"/>"
+            ."<sheetViews><sheetView tabSelected=\"1\" workbookViewId=\"0\"><pane xSplit=\"{$labelColumns}\" ySplit=\"1\" topLeftCell=\"{$firstNumber}2\" activePane=\"bottomRight\" state=\"frozen\"/></sheetView></sheetViews>"
+            .'<sheetFormatPr defaultRowHeight="19"/>'
+            ."<cols>{$cols}</cols>"
+            .'<sheetData>'.implode('', $sheetRows).'</sheetData>'
+            .'<mergeCells count="'.count($merges).'">'.implode('', $merges).'</mergeCells>'
+            .'</worksheet>',
+            mb_substr(preg_replace('/[\\\\\/?*\[\]:]/', ' ', $breakdown['title']), 0, 31)
+        );
+    }
+
+    /** Zips one worksheet into an .xlsx file, in memory. */
+    protected static function package(string $sheetXml, string $sheetName): string
+    {
         $tempFile = tempnam(sys_get_temp_dir(), 'xlsx_');
         $zip = new ZipArchive();
         $zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -157,7 +329,7 @@ class XlsxExportService
         $zip->addFromString('[Content_Types].xml', self::getContentTypesXml());
         $zip->addFromString('_rels/.rels', self::getRelsXml());
         $zip->addFromString('xl/_rels/workbook.xml.rels', self::getWorkbookRelsXml());
-        $zip->addFromString('xl/workbook.xml', self::getWorkbookXml());
+        $zip->addFromString('xl/workbook.xml', self::getWorkbookXml($sheetName));
         $zip->addFromString('xl/styles.xml', self::getStylesXml());
         $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
 
@@ -188,11 +360,11 @@ class XlsxExportService
             . '</Relationships>';
     }
 
-    protected static function getWorkbookXml(): string
+    protected static function getWorkbookXml(string $sheetName): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets><sheet name="Dashboard" sheetId="1" r:id="rId1"/></sheets>'
+            . '<sheets><sheet name="' . $sheetName . '" sheetId="1" r:id="rId1"/></sheets>'
             . '</workbook>';
     }
 
@@ -209,9 +381,11 @@ class XlsxExportService
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<numFmts count="2">'
+            . '<numFmts count="4">'
             . '<numFmt numFmtId="164" formatCode="#,##0.00;[Red]-#,##0.00"/>'
             . '<numFmt numFmtId="165" formatCode="0"/>'
+            . '<numFmt numFmtId="166" formatCode="#,##0;[Red]-#,##0"/>'
+            . '<numFmt numFmtId="167" formatCode="0.00%;[Red]-0.00%"/>'
             . '</numFmts>'
             . '<fonts count="3">'
             . '<font><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>'
@@ -239,7 +413,7 @@ class XlsxExportService
             . '<cellStyleXfs count="1">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'
             . '</cellStyleXfs>'
-            . '<cellXfs count="14">'
+            . '<cellXfs count="20">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
@@ -254,6 +428,12 @@ class XlsxExportService
             . '<xf numFmtId="165" fontId="1" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '<xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
             . '<xf numFmtId="164" fontId="1" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="166" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="167" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="166" fontId="1" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="167" fontId="1" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
             . '</cellXfs>'
             . '<cellStyles count="1">'
             . '<cellStyle name="Normal" xfId="0" builtinId="0"/>'

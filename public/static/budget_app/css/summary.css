@@ -1,0 +1,381 @@
+/* ==========================================================================
+   E-Budget Summary (light + dark)
+   ========================================================================== */
+
+:root {
+    --sm-surface: #ffffff;
+    --sm-head: #f1f5f9;
+    /* Warm for the previous year, cool for the budget year */
+    --sm-previous: #fdf1dc;
+    --sm-previous-head: #fae3b8;
+    --sm-current: #e3efff;
+    --sm-current-head: #c7ddfc;
+    --sm-share: #52607a;
+    --sm-section: #e0e7ff;
+    --sm-section-text: #1e3a8a;
+    --sm-subtotal: #f8fafc;
+    --sm-result: #fefce8;
+    --sm-line: #e2e8f0;
+    --sm-text: #0f172a;
+    --sm-muted: #64748b;
+    --sm-good: #047857;
+    --sm-bad: #b91c1c;
+    --sm-watch-bg: #fef3c7;
+    --sm-watch-text: #92400e;
+}
+
+body.theme-dark {
+    --sm-surface: #0f172a;
+    --sm-head: #1e293b;
+    --sm-previous: #2e2616;
+    --sm-previous-head: #453617;
+    --sm-current: #172554;
+    --sm-current-head: #1e3a8a;
+    --sm-share: #a8b4c8;
+    --sm-section: #312e81;
+    --sm-section-text: #e0e7ff;
+    --sm-subtotal: #1e293b;
+    --sm-result: #2a2710;
+    --sm-line: #334155;
+    --sm-text: #e2e8f0;
+    --sm-muted: #94a3b8;
+    --sm-good: #34d399;
+    --sm-bad: #f87171;
+    --sm-watch-bg: #78350f;
+    --sm-watch-text: #fde68a;
+}
+
+/* Deep teal sets the Summary pages apart from the navy Dashboard; white text stays well above 4.5:1 */
+:root {
+    --sm-hero: linear-gradient(135deg, #042f2e 0%, #115e59 55%, #0f766e 100%);
+    --sm-hero-flat: #115e59;
+    --sm-accent: #0f766e;
+    --sm-accent-soft: #ccfbf1;
+}
+
+body.theme-dark {
+    --sm-hero: linear-gradient(135deg, #021716 0%, #073b38 60%, #0f4f4b 100%);
+    --sm-hero-flat: #073b38;
+    --sm-accent: #2dd4bf;
+    --sm-accent-soft: #134e4a;
+}
+
+.summary-hero {
+    background: var(--sm-hero);
+    padding-bottom: 5.5rem !important;
+}
+
+body.theme-flat .summary-hero {
+    background: var(--sm-hero-flat);
+}
+
+/* Summary menu buttons (partials/summary_menu) */
+.bd-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.bd-tab {
+    padding: 0.3rem 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bd-tab:hover,
+.bd-tab:focus-visible {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.bd-tab.active {
+    background: #fff;
+    border-color: #fff;
+    color: var(--sm-hero-flat);
+}
+
+.summary-card-title {
+    color: var(--sm-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.summary-card-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Positioned so the screen-reader-only texts inside the rows are clipped with the table.
+   Without it they escape the scroll box and leave a tall blank area below the page footer. */
+.summary-scroll {
+    position: relative;
+    max-height: 72vh;
+    overflow: auto;
+}
+
+.summary-table {
+    --bs-table-bg: transparent;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 860px;
+    color: var(--sm-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-table th,
+.summary-table td {
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--sm-line);
+    background: var(--sm-surface);
+    color: var(--sm-text);
+    text-align: right;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* Two header rows stay in view while scrolling */
+.summary-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 2.25rem;
+    background: var(--sm-head);
+    text-align: right;
+}
+
+.summary-table thead tr + tr th {
+    top: 2.25rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sm-muted);
+}
+
+.summary-table thead th.summary-group {
+    text-align: center;
+}
+
+.summary-table thead th.summary-head-previous {
+    background: var(--sm-previous-head);
+    color: var(--sm-text);
+}
+
+.summary-table thead th.summary-head-current {
+    background: var(--sm-current-head);
+    color: var(--sm-text);
+}
+
+/* Description column stays in view on narrow screens */
+.summary-table .summary-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    text-align: left;
+    white-space: normal;
+    min-width: 240px;
+}
+
+.summary-table thead th.summary-label {
+    z-index: 4;
+}
+
+.summary-table .summary-item th {
+    padding-left: 1.75rem;
+    font-weight: 400;
+}
+
+/* The year tints stay on total rows too, so each column reads as one band */
+.summary-table td.summary-previous {
+    background: var(--sm-previous);
+}
+
+.summary-table td.summary-current {
+    background: var(--sm-current);
+}
+
+.summary-table .summary-share {
+    color: var(--sm-share);
+    font-size: 0.82rem;
+}
+
+.summary-table .summary-section th {
+    background: var(--sm-section);
+    color: var(--sm-section-text);
+    text-align: left;
+    font-weight: 700;
+}
+
+.summary-section th span {
+    position: sticky;
+    left: 0.75rem;
+}
+
+.summary-table .summary-subtotal > * {
+    background: var(--sm-subtotal);
+    font-weight: 700;
+}
+
+.summary-table .summary-result > * {
+    background: var(--sm-result);
+    font-weight: 700;
+}
+
+.summary-table .summary-net > * {
+    border-top: 2px solid var(--sm-text);
+    border-bottom: 2px solid var(--sm-text);
+    font-size: 1rem;
+}
+
+.summary-negative,
+.summary-bad {
+    color: var(--sm-bad);
+}
+
+.summary-good {
+    color: var(--sm-good);
+}
+
+/* Screen-reader words ("ดีขึ้น"/"แย่ลง") must not be carried into copied figures */
+.summary-table .visually-hidden,
+.summary-card .visually-hidden {
+    user-select: none;
+}
+
+.summary-empty {
+    color: var(--sm-muted);
+}
+
+.summary-watch {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--sm-watch-bg);
+    color: var(--sm-watch-text);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.summary-table .summary-idle {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--sm-muted);
+}
+
+.summary-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+/* .d-none must still win over the flex display above */
+.summary-loading.d-none {
+    display: none;
+}
+
+body.theme-dark .summary-loading {
+    background: rgba(15, 23, 42, 0.75);
+}
+
+body.theme-dark .summary-filters .ts-control,
+body.theme-dark .summary-filters .ts-control .item,
+body.theme-dark .summary-filters .ts-control input,
+body.theme-dark .summary-filters .ts-dropdown {
+    background-color: var(--sm-surface);
+    color: var(--sm-text);
+}
+
+body.theme-dark .summary-filters .ts-control .item {
+    background-color: transparent;
+}
+
+@media (max-width: 575.98px) {
+    .summary-table th,
+    .summary-table td {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    .summary-table .summary-label {
+        min-width: 150px;
+        max-width: 170px;
+    }
+
+    .summary-table .summary-item th {
+        padding-left: 1rem;
+    }
+}
+
+/* Summary landing page: one card per menu */
+.summary-home-hint {
+    color: var(--sm-muted);
+    font-weight: 600;
+}
+
+.summary-home-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    height: 100%;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--sm-line);
+    border-radius: 0.6rem;
+    background: var(--sm-surface);
+    color: var(--sm-text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.summary-home-card:hover,
+.summary-home-card:focus-visible {
+    border-color: var(--sm-accent);
+    box-shadow: 0 0.35rem 1rem rgba(15, 118, 110, 0.18);
+    color: var(--sm-text);
+    transform: translateY(-2px);
+}
+
+.summary-home-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    background: var(--sm-accent-soft);
+    color: var(--sm-accent);
+}
+
+.summary-home-icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.summary-home-title {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.summary-home-text {
+    color: var(--sm-muted);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .summary-home-card {
+        transition: none;
+    }
+
+    .summary-home-card:hover {
+        transform: none;
+    }
+}

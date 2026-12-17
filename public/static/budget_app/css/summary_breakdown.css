@@ -1,0 +1,247 @@
+/* ==========================================================================
+   E-Budget Summary sub-pages (VET / NON VET / FIX ASSET / EXPENSE)
+   Builds on summary.css (colour variables, hero, filters, cards, loading).
+   ========================================================================== */
+
+:root {
+    --bd-total: #e3efff;
+    --bd-total-head: #c7ddfc;
+    --bd-group: #eef2ff;
+    --bd-group-text: #3730a3;
+    --bd-subtotal: #f1f5f9;
+    --bd-grand: #fef9c3;
+    --bd-hover: #f8fafc;
+    --bd-count: #0d9488;
+    --bd-money: #2563eb;
+}
+
+body.theme-dark {
+    --bd-total: #172554;
+    --bd-total-head: #1e3a8a;
+    --bd-group: #312e81;
+    --bd-group-text: #e0e7ff;
+    --bd-subtotal: #1e293b;
+    --bd-grand: #2a2710;
+    --bd-hover: #1e293b;
+    --bd-count: #2dd4bf;
+    --bd-money: #60a5fa;
+}
+
+.bd-legend {
+    color: var(--sm-muted);
+    font-size: 0.8rem;
+}
+
+.bd-kpi .summary-card-value {
+    font-size: 1.35rem;
+}
+
+.bd-kpi-unit {
+    margin-left: 0.15rem;
+    color: var(--sm-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.bd-card {
+    overflow: hidden;
+}
+
+.bd-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    background: var(--sm-surface);
+    border-bottom: 1px solid var(--sm-line);
+}
+
+.bd-card-title {
+    position: relative;
+    padding-left: 0.75rem;
+    color: var(--sm-text);
+    font-weight: 700;
+}
+
+/* A coloured tick tells counts from money at a glance */
+.bd-card-title::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.15rem;
+    bottom: 0.15rem;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--bd-money);
+}
+
+.bd-card-title.bd-unit-count::before {
+    background: var(--bd-count);
+}
+
+.bd-unit {
+    color: var(--sm-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* Positioned so screen-reader-only text is clipped with the table (see summary.css) */
+.bd-scroll {
+    position: relative;
+    max-height: 70vh;
+    overflow: auto;
+}
+
+.bd-table {
+    --bs-table-bg: transparent;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 1180px;
+    color: var(--sm-text);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.85rem;
+}
+
+.bd-table th,
+.bd-table td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--sm-line);
+    background: var(--sm-surface);
+    color: var(--sm-text);
+    text-align: right;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.bd-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--sm-head);
+    color: var(--sm-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+/* The first label column stays in view while scrolling sideways */
+.bd-table .bd-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 260px;
+    max-width: 340px;
+    text-align: left;
+    white-space: normal;
+    font-weight: 500;
+    box-shadow: 1px 0 0 var(--sm-line);
+}
+
+.bd-table thead th.bd-label {
+    z-index: 4;
+}
+
+.bd-table .bd-label-extra {
+    min-width: 180px;
+    max-width: 260px;
+    text-align: left;
+    white-space: normal;
+    color: var(--sm-muted);
+}
+
+.bd-table thead th.bd-label-extra {
+    color: var(--sm-muted);
+}
+
+.bd-table .bd-indent {
+    padding-left: 1.5rem;
+}
+
+/* Month columns share one width so the figures line up across sections */
+.bd-table td,
+.bd-table thead th {
+    min-width: 6.25rem;
+}
+
+/* The yearly total stays in view at the right edge while scrolling sideways */
+.bd-table .bd-total {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    min-width: 7.5rem;
+    box-shadow: -1px 0 0 var(--sm-line);
+}
+
+.bd-table td.bd-total {
+    background: var(--bd-total);
+    font-weight: 700;
+}
+
+.bd-table thead th.bd-total {
+    z-index: 4;
+    background: var(--bd-total-head);
+    color: var(--sm-text);
+}
+
+.bd-table .bd-item:hover > * {
+    background: var(--bd-hover);
+}
+
+.bd-table .bd-item:hover > td.bd-total {
+    background: var(--bd-total-head);
+}
+
+.bd-table .bd-group > * {
+    background: var(--bd-group);
+    color: var(--bd-group-text);
+    font-weight: 700;
+}
+
+.bd-table .bd-subtotal > * {
+    background: var(--bd-subtotal);
+    font-weight: 700;
+}
+
+.bd-table .bd-grand > * {
+    background: var(--bd-grand);
+    border-top: 2px solid var(--sm-text);
+    font-weight: 700;
+}
+
+.bd-zero {
+    color: var(--sm-muted);
+    opacity: 0.55;
+}
+
+.bd-negative {
+    color: var(--sm-bad);
+}
+
+.bd-idle {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--sm-muted);
+}
+
+.bd-loading {
+    min-height: 8rem;
+    border-radius: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+    .bd-table th,
+    .bd-table td {
+        padding: 0.3rem 0.45rem;
+        font-size: 0.78rem;
+    }
+
+    .bd-table .bd-label {
+        min-width: 150px;
+        max-width: 180px;
+    }
+
+    .bd-table .bd-label-extra {
+        min-width: 120px;
+    }
+}

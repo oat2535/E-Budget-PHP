@@ -5,6 +5,9 @@ use App\Http\Controllers\BudgetCreateController;
 use App\Http\Controllers\BudgetDocumentApiController;
 use App\Http\Controllers\BudgetListController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SummaryBreakdownController;
+use App\Http\Controllers\SummaryController;
+use App\Services\BudgetBreakdownService;
 use App\Http\Controllers\DiagnosisController;
 use App\Http\Controllers\SystemController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +57,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('budget_dashboard');
     Route::get('/api/dashboard/data', [DashboardController::class, 'data'])->name('api_dashboard_data');
     Route::get('/api/dashboard/export', [DashboardController::class, 'export'])->name('api_dashboard_export');
+    Route::get('/summary', [SummaryController::class, 'home'])->name('budget_summary');
+    Route::get('/summary/overview', [SummaryController::class, 'index'])->name('budget_summary_overview');
+    Route::get('/api/summary/data', [SummaryController::class, 'data'])->name('api_summary_data');
+    Route::get('/api/summary/export', [SummaryController::class, 'export'])->name('api_summary_export');
+    Route::get('/summary/{report}', [SummaryBreakdownController::class, 'index'])
+        ->whereIn('report', BudgetBreakdownService::slugs())->name('budget_summary_breakdown');
+    Route::get('/api/summary/{report}/data', [SummaryBreakdownController::class, 'data'])
+        ->whereIn('report', BudgetBreakdownService::slugs())->name('api_summary_breakdown_data');
+    Route::get('/api/summary/{report}/export', [SummaryBreakdownController::class, 'export'])
+        ->whereIn('report', BudgetBreakdownService::slugs())->name('api_summary_breakdown_export');
 
     // Budget Document APIs
     Route::get('/api/get_documents/{category_code}', [BudgetDocumentApiController::class, 'getDocuments'])->name('api_get_documents');

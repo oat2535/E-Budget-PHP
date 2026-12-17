@@ -88,4 +88,87 @@ class XlsxExportServiceTest extends TestCase
         $zip->close();
         @unlink($tmpFile);
     }
+
+    public function test_summary_xlsx_keeps_signed_numbers_and_leaves_missing_figures_blank(): void
+    {
+        $line = fn (array $override) => $override + [
+            'label' => 'บรรทัด', 'section' => 'revenue', 'type' => 'item',
+            'previous' => ['amount' => 100.0, 'pct' => 50.0],
+            'current' => ['amount' => -627231.4, 'pct' => -1.59],
+            'diff' => -627331.4, 'change_pct' => -12.5,
+        ];
+
+        $sheet = $this->sheetXml(XlsxExportService::buildSummaryXlsx([
+            'previous_label' => 2026,
+            'current_label' => 2027,
+            'sections' => ['revenue' => 'รายได้'],
+            'rows' => [
+                $line(['label' => 'หัก รับคืน & อื่นๆ']),
+                $line(['previous' => null, 'diff' => null, 'change_pct' => null, 'type' => 'subtotal']),
+            ],
+        ]));
+
+        foreach (['รายละเอียด', 'ปี 2026', 'ปี 2027', 'ผลต่าง', 'รายได้', 'หัก รับคืน &amp; อื่นๆ'] as $text) {
+            $this->assertStringContainsString("<t>{$text}</t>", $sheet);
+        }
+        // Row 3 is the section band, rows 4 and 5 the lines. Percentages are stored as fractions.
+        $this->assertMatchesRegularExpression('#<c r="D4" s="\d+"><v>-627231.4</v></c>#', $sheet);
+        $this->assertMatchesRegularExpression('#<c r="G4" s="\d+"><v>-0.125</v></c>#', $sheet);
+        $this->assertMatchesRegularExpression('#<c r="B5" s="\d+"/>#', $sheet);
+        $this->assertMatchesRegularExpression('#<c r="F5" s="\d+"/>#', $sheet);
+        $this->assertStringContainsString('<mergeCell ref="B1:C1"/>', $sheet);
+    }
+
+    public function test_breakdown_xlsx_stacks_sections_with_real_numbers_and_group_bands(): void
+    {
+        $months = fn (array $values) => array_replace(array_fill(0, 12, 0.0), $values);
+        $sheet = $this->sheetXml(XlsxExportService::buildBreakdownXlsx([
+            'title' => 'Fix Asset',
+            'branch' => ['code' => 'SN', 'name' => 'สาขาสาทรนราธิวาส'],
+            'cost_center' => null,
+            'year_label' => 2027,
+            'sections' => [
+                [
+                    'title' => 'ค่าเสื่อมสะสม/เดือน', 'unit' => 'money', 'unit_label' => 'บาท',
+                    'label_headers' => ['รายละเอียด', 'รายละเอียดเพิ่มเติม'], 'grouped' => true,
+                    'rows' => [
+                        ['type' => 'group', 'labels' => ['Renovate'], 'months' => null, 'total' => null],
+                        ['type' => 'item', 'labels' => ['OTHER', 'ICU / Rehab & Lobby'], 'months' => $months([0 => 1458.33]), 'total' => 1458.33],
+                        ['type' => 'subtotal', 'labels' => ['รวม Renovate'], 'months' => $months([0 => 1458.33]), 'total' => 1458.33],
+                        ['type' => 'total', 'labels' => ['รวมทั้งหมด'], 'months' => $months([0 => 1458.33]), 'total' => 1458.33],
+                    ],
+                ],
+                [
+                    'title' => 'จำนวนคน', 'unit' => 'count', 'unit_label' => 'คน',
+                    'label_headers' => ['ตำแหน่ง'], 'grouped' => false,
+                    'rows' => [
+                        ['type' => 'item', 'labels' => ['เจ้าหน้าที่ OPD'], 'months' => $months([1 => 1, 3 => -1]), 'total' => 0.0],
+                        ['type' => 'total', 'labels' => ['รวมทั้งหมด'], 'months' => $months([1 => 1, 3 => -1]), 'total' => 0.0],
+                    ],
+                ],
+            ],
+        ]));
+
+        foreach (['ค่าเสื่อมสะสม/เดือน (บาท)', 'จำนวนคน (คน)', 'Renovate', 'รวม Renovate', 'ICU / Rehab &amp; Lobby', 'Jan', 'Dec', 'Total'] as $text) {
+            $this->assertStringContainsString("<t>{$text}</t>", $sheet);
+        }
+        $this->assertStringContainsString('<v>1458.33</v>', $sheet);
+        $this->assertStringContainsString('<v>-1</v>', $sheet);
+        $this->assertStringContainsString('state="frozen"', $sheet);
+    }
+
+    private function sheetXml(string $xlsxBytes): string
+    {
+        $tmpFile = tempnam(sys_get_temp_dir(), 'xlsx_test_');
+        file_put_contents($tmpFile, $xlsxBytes);
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($tmpFile) === true);
+        $this->assertNotFalse(simplexml_load_string($zip->getFromName('xl/styles.xml')));
+        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertNotFalse(simplexml_load_string($sheet));
+        $zip->close();
+        @unlink($tmpFile);
+
+        return $sheet;
+    }
 }
