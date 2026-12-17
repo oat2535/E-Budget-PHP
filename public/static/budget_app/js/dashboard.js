@@ -34,7 +34,8 @@
         el.btnRefresh = document.getElementById('btn-dashboard-refresh');
         el.btnExport = document.getElementById('btn-dashboard-export');
         el.btnFullscreen = document.getElementById('btn-dashboard-fullscreen');
-        el.fsBranchLabel = document.getElementById('dashboard-fs-branch-label');
+        el.filterFields = document.getElementById('dashboard-filter-fields');
+        el.fsFilterSlot = document.getElementById('dashboard-fs-filter-slot');
         el.matrixCard = document.getElementById('dashboard-matrix-card');
         el.searchInput = document.getElementById('dashboard-search-input');
         el.rowFilterSelect = document.getElementById('dashboard-row-filter');
@@ -319,10 +320,6 @@
         if (el.rowCountBadge) {
             el.rowCountBadge.textContent = lockedBranch ? 'ยังไม่โหลดข้อมูล' : 'รอเลือกสาขา';
         }
-        if (el.fsBranchLabel) {
-            el.fsBranchLabel.textContent = '';
-            el.fsBranchLabel.classList.add('d-none');
-        }
         if (el.metaStrip) {
             if (lockedBranch) {
                 el.metaStrip.innerHTML = '<span class="badge bg-light text-dark border">กดปุ่ม &quot;แสดงข้อมูลตาราง&quot; เพื่อโหลดข้อมูลสาขา</span>';
@@ -421,11 +418,6 @@
         const branchLabel = branch.is_all
             ? (branch.name || 'ทุกสาขา (TLPH ทั้งหมด)')
             : ((branch.code || '') + ' — ' + (branch.name || ''));
-
-        if (el.fsBranchLabel) {
-            el.fsBranchLabel.textContent = branchLabel + ' (ปี ' + year + ')';
-            el.fsBranchLabel.classList.toggle('d-none', !state.isFullscreen);
-        }
 
         if (!el.metaStrip) return;
         const cc = (payload && payload.cost_center) || getSelectedCostCenter();
@@ -632,6 +624,31 @@
         syncTopScrollBar();
     }
 
+    /**
+     * The Branch / Cost Center / Year fields live in the filter card, which the fullscreen
+     * overlay covers. While fullscreen they are moved (not copied) into the table header, so the
+     * same <select>s, Tom Select instances and change handlers keep working - no state to sync.
+     */
+    function placeFilterFields(inHeader) {
+        if (!el.filterFields || !el.fsFilterSlot) return;
+        // Moving a focused node blurs it; keep keyboard users on the fullscreen toggle instead.
+        const hadFocus = el.filterFields.contains(document.activeElement);
+        [state.branchSelectInstance, state.costCenterSelectInstance, state.yearSelectInstance].forEach(function (ts) {
+            if (ts) ts.close();
+        });
+        if (inHeader) {
+            if (!el.filterFieldsHome) {
+                el.filterFieldsHome = document.createComment('dashboard-filter-fields');
+                el.filterFields.parentNode.insertBefore(el.filterFieldsHome, el.filterFields);
+            }
+            el.fsFilterSlot.appendChild(el.filterFields);
+        } else if (el.filterFieldsHome && el.filterFieldsHome.parentNode) {
+            el.filterFieldsHome.parentNode.insertBefore(el.filterFields, el.filterFieldsHome);
+        }
+        el.fsFilterSlot.classList.toggle('d-none', !inHeader);
+        if (hadFocus && el.btnFullscreen) el.btnFullscreen.focus({ preventScroll: true });
+    }
+
     function setFullscreen(enabled) {
         state.isFullscreen = Boolean(enabled);
         if (el.matrixCard) {
@@ -650,9 +667,7 @@
             if (enterEl) enterEl.classList.toggle('d-none', state.isFullscreen);
             if (exitEl) exitEl.classList.toggle('d-none', !state.isFullscreen);
         }
-        if (el.fsBranchLabel) {
-            el.fsBranchLabel.classList.toggle('d-none', !state.isFullscreen || !state.hasLoaded);
-        }
+        placeFilterFields(state.isFullscreen);
         syncTopScrollBar();
         if (typeof window.requestAnimationFrame === 'function') {
             window.requestAnimationFrame(syncTopScrollBar);

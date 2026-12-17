@@ -38,6 +38,26 @@ class DashboardTest extends TestCase
         $response->assertSee('E-Budget Branch Dashboard');
     }
 
+    public function test_fullscreen_table_header_can_host_the_branch_cost_center_and_year_filters(): void
+    {
+        $html = $this->actingAs($this->getAdminUser())->get('/dashboard')->assertOk()->getContent();
+
+        // dashboard.js moves #dashboard-filter-fields into the header slot while fullscreen,
+        // so all three filters must live inside that block, and the slot inside the table card.
+        $fields = strpos($html, 'id="dashboard-filter-fields"');
+        $metaStrip = strpos($html, 'id="dashboard-meta-strip"');
+        $this->assertNotFalse($fields);
+        foreach (['dashboard-cost-center-select', 'dashboard-year-select'] as $id) {
+            $pos = strpos($html, 'id="'.$id.'"');
+            $this->assertTrue($pos > $fields && $pos < $metaStrip, "#{$id} must be inside #dashboard-filter-fields");
+        }
+
+        // The slot sits in the card header between the title and the row filter / search / fullscreen controls.
+        $slot = strpos($html, 'id="dashboard-fs-filter-slot"');
+        $this->assertTrue($slot > strpos($html, 'id="dashboard-row-count"'), 'The fullscreen filter slot follows the table title');
+        $this->assertTrue($slot < strpos($html, 'id="dashboard-row-filter"'), 'The fullscreen filter slot precedes the header controls');
+    }
+
     public function test_dashboard_data_api_missing_branch_returns_400(): void
     {
         $response = $this->actingAs($this->getAdminUser())->getJson('/api/dashboard/data');

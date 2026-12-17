@@ -5,7 +5,7 @@
 
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261112_02" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261218_02" />
 @endsection
 
 @section('content')
@@ -39,11 +39,17 @@
     <div class="card shadow-sm mb-3">
         <div class="card-body py-3">
             <div class="row g-3 align-items-end">
-                <div class="col-12 col-md-4 col-lg-3">
-                    <label for="dashboard-branch-select" class="form-label fw-semibold small mb-1">
-                        สาขา (TLPH) <span class="text-danger">*</span>
-                        <span class="text-muted fw-normal">
-                            {{ $can_view_all_branches ? '(เลือกดูรายสาขา หรือทุกสาขา)' : '(เลือกดูได้ครั้งละ 1 สาขา)' }}
+                {{-- Branch / Cost Center / Year: dashboard.js moves this block into the table header while fullscreen. --}}
+                <div id="dashboard-filter-fields" class="col-12 col-lg-9">
+                <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-4 dashboard-filter-field">
+                    <label for="dashboard-branch-select" class="form-label fw-semibold small mb-1" title="สาขา (TLPH)">
+                        <i class="fas fa-hospital-alt dashboard-fs-icon" aria-hidden="true"></i>
+                        <span class="dashboard-fs-label-text">
+                            สาขา (TLPH) <span class="text-danger">*</span>
+                            <span class="text-muted fw-normal">
+                                {{ $can_view_all_branches ? '(เลือกดูรายสาขา หรือทุกสาขา)' : '(เลือกดูได้ครั้งละ 1 สาขา)' }}
+                            </span>
                         </span>
                     </label>
                     @if(!$allowed_branches)
@@ -79,9 +85,10 @@
                     @endif
                 </div>
 
-                <div class="col-12 col-md-4 col-lg-3">
-                    <label for="dashboard-cost-center-select" class="form-label fw-semibold small mb-1">
-                        Cost Center <span class="text-muted fw-normal">(ศูนย์ต้นทุน)</span>
+                <div class="col-12 col-md-4 dashboard-filter-field">
+                    <label for="dashboard-cost-center-select" class="form-label fw-semibold small mb-1" title="Cost Center (ศูนย์ต้นทุน)">
+                        <i class="fas fa-sitemap dashboard-fs-icon" aria-hidden="true"></i>
+                        <span class="dashboard-fs-label-text">Cost Center <span class="text-muted fw-normal">(ศูนย์ต้นทุน)</span></span>
                     </label>
                     <select id="dashboard-cost-center-select" class="form-select">
                         @if(count($allowed_cost_centers) > 1)
@@ -95,13 +102,18 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-4 col-lg-3">
-                    <label for="dashboard-year-select" class="form-label fw-semibold small mb-1">ปีงบประมาณ</label>
+                <div class="col-12 col-md-4 dashboard-filter-field dashboard-filter-field--year">
+                    <label for="dashboard-year-select" class="form-label fw-semibold small mb-1" title="ปีงบประมาณ">
+                        <i class="fas fa-calendar-alt dashboard-fs-icon" aria-hidden="true"></i>
+                        <span class="dashboard-fs-label-text">ปีงบประมาณ</span>
+                    </label>
                     <select id="dashboard-year-select" class="form-select">
                         @foreach($budget_years as $yr)
                         <option value="{{ $yr ?? '' }}" {{ $yr == $selected_year ? 'selected' : '' }}>{{ $yr ?? '' }}</option>
                         @endforeach
                     </select>
+                </div>
+                </div>
                 </div>
 
                 <div class="col-12 col-lg-3">
@@ -119,10 +131,12 @@
             <div class="row g-2 align-items-center justify-content-between">
                 <div class="col-12 col-xl-auto d-flex flex-wrap align-items-center gap-2">
                     <span class="fw-bold text-primary me-1"><i class="fas fa-table me-1"></i>ตารางสรุป P&amp;L ตาม GL Code</span>
-                    <span id="dashboard-fs-branch-label" class="badge bg-primary fs-only-badge d-none"></span>
                     {{-- Column preset buttons hidden --}}
                     <span id="dashboard-row-count" class="badge bg-light text-dark border small">{{ $selected_branch ? 'กำลังเตรียม...' : 'รอเลือกสาขา' }}</span>
                 </div>
+
+                {{-- Fullscreen only: dashboard.js moves #dashboard-filter-fields in here. --}}
+                <div id="dashboard-fs-filter-slot" class="col-12 dashboard-fs-filters d-none" role="group" aria-label="ตัวกรองข้อมูล"></div>
 
                 <div class="col-12 col-xl-auto d-flex flex-wrap align-items-center gap-2">
                     <select id="dashboard-row-filter" class="form-select form-select-sm" style="width: auto; min-width: 190px;">
@@ -185,5 +199,5 @@
 
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
-<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261217_01"></script>
+<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261218_02"></script>
 @endsection
