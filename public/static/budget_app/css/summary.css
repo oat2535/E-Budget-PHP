@@ -3,6 +3,7 @@
    ========================================================================== */
 
 :root {
+    --sm-page: #f2f6fc;
     --sm-surface: #ffffff;
     --sm-head: #f1f5f9;
     /* Warm for the previous year, cool for the budget year */
@@ -25,6 +26,7 @@
 }
 
 body.theme-dark {
+    --sm-page: #121212;
     --sm-surface: #0f172a;
     --sm-head: #1e293b;
     --sm-previous: #2e2616;
@@ -286,16 +288,12 @@ body.theme-dark .summary-loading {
     background: rgba(15, 23, 42, 0.75);
 }
 
-body.theme-dark .summary-filters .ts-control,
-body.theme-dark .summary-filters .ts-control .item,
-body.theme-dark .summary-filters .ts-control input,
-body.theme-dark .summary-filters .ts-dropdown {
-    background-color: var(--sm-surface);
-    color: var(--sm-text);
-}
-
-body.theme-dark .summary-filters .ts-control .item {
-    background-color: transparent;
+/* Dark Tom Select filters (rules in fullscreen_panel.css) use the Summary palette. */
+body.theme-dark {
+    --eb-field-bg: var(--sm-surface);
+    --eb-field-border: var(--sm-line);
+    --eb-field-text: var(--sm-text);
+    --eb-field-prefix-bg: var(--sm-head);
 }
 
 @media (max-width: 575.98px) {
@@ -378,4 +376,84 @@ body.theme-dark .summary-filters .ts-control .item {
     .summary-home-card:hover {
         transform: none;
     }
+}
+
+/* --- Fullscreen report (#summary-report, toggled by js/fullscreen_panel.js) --- */
+.summary-fs-bar {
+    display: none;
+}
+
+#summary-report.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1045; /* below modals (1055) and alerts (1060) */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 1.5rem 1.5rem;
+    background-color: var(--sm-page);
+}
+
+#summary-report.is-fullscreen > .summary-fs-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50; /* above sticky table headers, so filter dropdowns open over the tables */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin: 0 -1.5rem 1rem;
+    padding: 0.5rem 1.5rem;
+    background-color: var(--sm-surface);
+    border-bottom: 1px solid var(--sm-line);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.summary-fs-title {
+    font-weight: 700;
+    color: var(--sm-accent);
+    white-space: nowrap;
+}
+
+.summary-fs-subtitle {
+    margin-left: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--sm-muted);
+}
+
+.summary-fs-filters {
+    flex: 1 1 32rem;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+}
+
+.summary-fs-exit {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+/* Narrow screens: title and exit button on the first line, filters on their own line. */
+@media (max-width: 991.98px) {
+    .summary-fs-filters {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 575.98px) {
+    #summary-report.is-fullscreen {
+        padding: 0 0.75rem 1rem;
+    }
+
+    #summary-report.is-fullscreen > .summary-fs-bar {
+        margin: 0 -0.75rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+    }
+}
+
+/* Overview has one table: let it use the screen below the bar and the cards. */
+#summary-report.is-fullscreen .summary-scroll {
+    max-height: calc(100vh - 14rem);
 }

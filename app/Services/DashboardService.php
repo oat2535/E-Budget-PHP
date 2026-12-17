@@ -20,6 +20,7 @@ use App\Models\SystemSetting;
 use App\Models\ToolsEquipment;
 use App\Models\VetManpower;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class DashboardService
@@ -256,10 +257,31 @@ class DashboardService
         return [$resolved, null, 200];
     }
 
+    /** How long the years found in the budget tables are cached; they change about once a year. */
+    private const DATA_YEARS_CACHE_SECONDS = 600;
+
+    /**
+     * Budget years for the year dropdowns (Dashboard, Summary), newest first.
+     * The system year is always included live; the years found in the budget tables come from a short cache,
+     * because scanning 14 tables on every page load is slow and the list rarely changes.
+     */
     public static function getDashboardBudgetYears(): array
     {
         $settings = SystemSetting::loadSetting();
-        $years = [(int) $settings->active_budget_year];
+        $years = [(int) $settings->active_budget_year, ...self::budgetYearsInData()];
+
+        $years = array_unique($years);
+        rsort($years);
+        return $years;
+    }
+
+    /** @return int[] */
+    private static function budgetYearsInData(): array
+    {
+        $cached = Cache::get('ebudget_dashboard_data_years');
+        if (is_array($cached)) {
+            return $cached;
+        }
 
         $tables = [
             'ebudget_vet_manpower', 'ebudget_non_vet_manpower', 'ebudget_position_adjustment',
@@ -271,18 +293,12 @@ class DashboardService
         $unionSql = implode(' UNION ', array_map(fn($t) => "SELECT DISTINCT budget_year FROM {$t} WHERE budget_year IS NOT NULL", $tables));
 
         try {
-            $rows = DB::connection('pgsql')->select($unionSql);
-            foreach ($rows as $r) {
-                if ($r->budget_year !== null) {
-                    $years[] = (int) $r->budget_year;
-                }
-            }
+            $years = array_map(fn ($r) => (int) $r->budget_year, DB::connection('pgsql')->select($unionSql));
         } catch (\Throwable $e) {
-            // ignore
+            return []; // Not cached, so the next page load tries again.
         }
 
-        $years = array_unique($years);
-        rsort($years);
+        Cache::put('ebudget_dashboard_data_years', $years, self::DATA_YEARS_CACHE_SECONDS);
         return $years;
     }
 

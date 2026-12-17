@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\BudgetBreakdownService;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
@@ -61,6 +62,50 @@ class SummaryBreakdownTest extends TestCase
         }
     }
 
+    public function test_every_summary_page_can_go_fullscreen_with_the_branch_cost_center_and_year_filters(): void
+    {
+        $admin = $this->admin();
+        $pages = array_merge(['/summary/overview'], array_map(fn ($slug) => "/summary/{$slug}", BudgetBreakdownService::slugs()));
+
+        foreach ($pages as $page) {
+            $html = $this->actingAs($admin)->get($page)->assertOk()->getContent();
+            $dom = new \DOMDocument;
+            $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new \DOMXPath($dom);
+            $count = fn (string $query) => $xpath->query($query)->length;
+
+            // The report (cards / KPIs and every table) is the panel that goes fullscreen.
+            $this->assertSame(1, $count('//*[@id="summary-report"][@data-eb-fullscreen]'), "{$page}: fullscreen panel");
+            $this->assertSame(1, $count('//*[@id="summary-report"]//*[@id="summary-body" or @id="bd-sections"]'), "{$page}: report content inside the panel");
+
+            // Enter from the page header, leave from the bar that only shows while fullscreen.
+            $this->assertSame(1, $count('//header//button[@data-eb-fullscreen-toggle="summary-report"]'), "{$page}: enter button in the header");
+            $this->assertSame(1, $count('//*[@id="summary-report"]//button[@data-eb-fullscreen-toggle="summary-report"]'), "{$page}: exit button in the panel");
+
+            // Branch, cost center and budget year live in one block that is moved into the panel's slot while fullscreen.
+            $this->assertSame(1, $count('//*[@id="summary-report"]//*[@data-eb-fullscreen-slot]'), "{$page}: filter slot in the panel");
+            $this->assertSame(1, $count('//*[@data-eb-fullscreen-fields][.//*[@id="summary-branch"]][.//*[@id="summary-cost-center"]][.//select[@id="summary-year"]]'), "{$page}: movable filter block with branch, cost center and budget year");
+            $this->assertSame(0, $count('//*[@id="summary-report"]//*[@data-eb-fullscreen-fields]'), "{$page}: filters start outside the panel");
+        }
+    }
+
+    public function test_page_opens_on_a_listed_budget_year_from_the_address(): void
+    {
+        // Pretend the budget tables also hold an earlier year, so it is offered in the dropdown.
+        $year = (int) SystemSetting::current()->active_budget_year;
+        Cache::put('ebudget_dashboard_data_years', [$year - 1], 600);
+
+        $admin = $this->admin();
+        $html = $this->actingAs($admin)->get('/summary/vet?year='.($year - 1))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<option value="'.($year - 1).'"\s+selected/', $html);
+        $this->assertStringContainsString('data-year-offset="1">'.$year.'<', $html);
+
+        $html = $this->actingAs($admin)->get('/summary/overview?year='.($year - 1))->assertOk()->getContent();
+        $this->assertStringContainsString('data-year-offset="1">'.$year.'<', $html);
+        $this->assertStringContainsString('data-year-offset="0">'.($year - 1).'<', $html);
+    }
+
     public function test_only_known_reports_match_a_route(): void
     {
         $routes = Route::getRoutes();
@@ -85,11 +130,24 @@ class SummaryBreakdownTest extends TestCase
             ->assertJson(['status' => 'error']);
     }
 
+    public function test_data_returns_the_sections_of_the_report_for_the_chosen_year(): void
+    {
+        $response = $this->actingAs($this->admin())->getJson("/api/summary/vet/data?branch={$this->branch()}&year=2025");
+
+        $response->assertStatus(200)->assertJson(['status' => 'ok', 'budget_year' => 2025, 'year_label' => 2026]);
+
+        foreach (['abc', '1999'] as $invalid) {
+            $this->actingAs($this->admin())->getJson("/api/summary/vet/data?branch={$this->branch()}&year={$invalid}")
+                ->assertStatus(400)
+                ->assertJson(['status' => 'error']);
+        }
+    }
+
     public function test_data_returns_the_sections_of_the_report_for_the_system_year(): void
     {
         $year = (int) SystemSetting::current()->active_budget_year;
 
-        $response = $this->actingAs($this->admin())->getJson("/api/summary/non-vet/data?branch={$this->branch()}&year=1999");
+        $response = $this->actingAs($this->admin())->getJson("/api/summary/non-vet/data?branch={$this->branch()}");
 
         $response->assertStatus(200)->assertJson([
             'status' => 'ok',
@@ -136,5 +194,9 @@ class SummaryBreakdownTest extends TestCase
             "attachment; filename=\"Summary_FIX-ASSET_{$this->branch()}_{$label}.xlsx\""
         );
         $this->assertStringStartsWith("PK\x03\x04", $response->getContent());
+
+        $this->actingAs($this->admin())->get("/api/summary/fix-asset/export?branch={$this->branch()}&year=2025")
+            ->assertStatus(200)
+            ->assertHeader('Content-Disposition', "attachment; filename=\"Summary_FIX-ASSET_{$this->branch()}_2026.xlsx\"");
     }
 }

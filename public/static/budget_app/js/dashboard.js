@@ -13,7 +13,6 @@
         rows: [],
         payload: null,
         hasLoaded: false,
-        isFullscreen: false,
         columnPreset: 'full',
         rowFilter: 'all',
         searchTerm: '',
@@ -34,8 +33,6 @@
         el.btnRefresh = document.getElementById('btn-dashboard-refresh');
         el.btnExport = document.getElementById('btn-dashboard-export');
         el.btnFullscreen = document.getElementById('btn-dashboard-fullscreen');
-        el.filterFields = document.getElementById('dashboard-filter-fields');
-        el.fsFilterSlot = document.getElementById('dashboard-fs-filter-slot');
         el.matrixCard = document.getElementById('dashboard-matrix-card');
         el.searchInput = document.getElementById('dashboard-search-input');
         el.rowFilterSelect = document.getElementById('dashboard-row-filter');
@@ -625,49 +622,16 @@
     }
 
     /**
-     * The Branch / Cost Center / Year fields live in the filter card, which the fullscreen
-     * overlay covers. While fullscreen they are moved (not copied) into the table header, so the
-     * same <select>s, Tom Select instances and change handlers keep working - no state to sync.
+     * Fullscreen itself (overlay, moving the Branch / Cost Center / Year fields into the
+     * header, Escape, focus) is handled by fullscreen_panel.js; the table only restyles the
+     * toggle and resyncs its top scroll bar to the new width.
      */
-    function placeFilterFields(inHeader) {
-        if (!el.filterFields || !el.fsFilterSlot) return;
-        // Moving a focused node blurs it; keep keyboard users on the fullscreen toggle instead.
-        const hadFocus = el.filterFields.contains(document.activeElement);
-        [state.branchSelectInstance, state.costCenterSelectInstance, state.yearSelectInstance].forEach(function (ts) {
-            if (ts) ts.close();
-        });
-        if (inHeader) {
-            if (!el.filterFieldsHome) {
-                el.filterFieldsHome = document.createComment('dashboard-filter-fields');
-                el.filterFields.parentNode.insertBefore(el.filterFieldsHome, el.filterFields);
-            }
-            el.fsFilterSlot.appendChild(el.filterFields);
-        } else if (el.filterFieldsHome && el.filterFieldsHome.parentNode) {
-            el.filterFieldsHome.parentNode.insertBefore(el.filterFields, el.filterFieldsHome);
-        }
-        el.fsFilterSlot.classList.toggle('d-none', !inHeader);
-        if (hadFocus && el.btnFullscreen) el.btnFullscreen.focus({ preventScroll: true });
-    }
-
-    function setFullscreen(enabled) {
-        state.isFullscreen = Boolean(enabled);
-        if (el.matrixCard) {
-            el.matrixCard.classList.toggle('is-fullscreen', state.isFullscreen);
-        }
-        if (document.body && document.body.classList) {
-            document.body.classList.toggle('dashboard-fullscreen-open', state.isFullscreen);
-        }
+    function onFullscreenChange(evt) {
+        const open = Boolean(evt.detail && evt.detail.open);
         if (el.btnFullscreen) {
-            el.btnFullscreen.classList.toggle('btn-primary', state.isFullscreen);
-            el.btnFullscreen.classList.toggle('btn-outline-primary', !state.isFullscreen);
-            el.btnFullscreen.setAttribute('aria-pressed', state.isFullscreen ? 'true' : 'false');
-            el.btnFullscreen.setAttribute('title', state.isFullscreen ? 'ย่อหน้าจอกลับปกติ (Esc)' : 'เปิดดูตารางแบบเต็มหน้าจอ');
-            const enterEl = el.btnFullscreen.querySelector('[data-fs-label="enter"]');
-            const exitEl = el.btnFullscreen.querySelector('[data-fs-label="exit"]');
-            if (enterEl) enterEl.classList.toggle('d-none', state.isFullscreen);
-            if (exitEl) exitEl.classList.toggle('d-none', !state.isFullscreen);
+            el.btnFullscreen.classList.toggle('btn-primary', open);
+            el.btnFullscreen.classList.toggle('btn-outline-primary', !open);
         }
-        placeFilterFields(state.isFullscreen);
         syncTopScrollBar();
         if (typeof window.requestAnimationFrame === 'function') {
             window.requestAnimationFrame(syncTopScrollBar);
@@ -686,10 +650,8 @@
         if (el.btnExport) {
             el.btnExport.addEventListener('click', exportDashboardExcel);
         }
-        if (el.btnFullscreen) {
-            el.btnFullscreen.addEventListener('click', function () {
-                setFullscreen(!state.isFullscreen);
-            });
+        if (el.matrixCard) {
+            el.matrixCard.addEventListener('eb:fullscreen', onFullscreenChange);
         }
         if (el.tbody) {
             el.tbody.addEventListener('click', function (evt) {
@@ -699,11 +661,6 @@
                 }
             });
         }
-        document.addEventListener('keydown', function (evt) {
-            if (evt.key === 'Escape' && state.isFullscreen) {
-                setFullscreen(false);
-            }
-        });
         if (el.rowFilterSelect) {
             el.rowFilterSelect.addEventListener('change', function () {
                 state.rowFilter = el.rowFilterSelect.value || 'all';

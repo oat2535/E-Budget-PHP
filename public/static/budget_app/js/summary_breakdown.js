@@ -111,6 +111,7 @@
         return new URLSearchParams({
             branch: (el.branch?.value || '').trim(),
             cost_center: el.costCenter.value || 'ALL',
+            year: el.year?.value || '',
         });
     }
 
@@ -206,14 +207,18 @@
         }
     }
 
-    /** TomSelect re-emits `change` on the original element, so one listener covers both cases. */
-    function enhance(select) {
+    /**
+     * TomSelect re-emits `change` on the original element, so one listener covers both cases.
+     * `searchable: false` drops the search box (a short list such as the years).
+     */
+    function enhance(select, { searchable = true } = {}) {
         if (!select || select.tagName !== 'SELECT') return;
         if (window.TomSelect) {
             new window.TomSelect(select, {
                 create: false,
                 maxItems: 1,
-                // Keep the server order so "all branches" stays first
+                ...(searchable ? {} : { controlInput: null }),
+                // Keep the server order so "all branches" stays first and the newest year leads
                 sortField: [{ field: '$score' }, { field: '$order' }],
             });
         }
@@ -223,6 +228,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         el.branch = document.getElementById('summary-branch');
         el.costCenter = document.getElementById('summary-cost-center');
+        el.year = document.getElementById('summary-year');
         el.kpis = document.getElementById('bd-kpis');
         el.sections = document.getElementById('bd-sections');
         el.error = document.getElementById('summary-error');
@@ -234,6 +240,7 @@
 
         enhance(el.branch);
         enhance(el.costCenter);
+        enhance(el.year, { searchable: false });
         load();
     });
 })();

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesDashboardFilters;
-use App\Models\SystemSetting;
 use App\Services\DashboardService;
 use App\Services\XlsxExportService;
 use Illuminate\Http\JsonResponse;
@@ -17,20 +16,8 @@ class DashboardController extends Controller
 
     public function index(Request $request): View|Response
     {
-        $filters = $this->filterViewData($request);
-
-        $budgetYears = DashboardService::getDashboardBudgetYears();
-        $selectedYear = (int) SystemSetting::current()->active_budget_year;
-        $requestedYear = $request->query('year');
-        if ($requestedYear && is_numeric($requestedYear) && in_array((int) $requestedYear, $budgetYears, true)) {
-            $selectedYear = (int) $requestedYear;
-        }
-
         return response()
-            ->view('budget.dashboard', $filters + [
-                'budget_years' => $budgetYears,
-                'selected_year' => $selectedYear,
-            ])
+            ->view('budget.dashboard', $this->filterViewData($request) + $this->yearViewData($request))
             ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
             ->header('Pragma', 'no-cache')
             ->header('Expires', '0');
@@ -43,14 +30,9 @@ class DashboardController extends Controller
             return [null, null, $error];
         }
 
-        $rawYear = $request->query('year');
-        if ($rawYear === null || trim((string) $rawYear) === '') {
-            $budgetYear = (int) SystemSetting::current()->active_budget_year;
-        } else {
-            if (! is_numeric($rawYear)) {
-                return [null, null, $this->filterError('ปีงบประมาณไม่ถูกต้อง', 400)];
-            }
-            $budgetYear = (int) $rawYear;
+        [$budgetYear, $error] = $this->resolveYearFilter($request);
+        if ($error) {
+            return [null, null, $error];
         }
 
         [$costCenter, $error] = $this->resolveCostCenterFilter($request);

@@ -352,11 +352,7 @@ body.theme-dark .single-branch-badge {
     white-space: normal;
 }
 
-/* Fullscreen Table Overlay Mode */
-body.dashboard-fullscreen-open {
-    overflow: hidden !important;
-}
-
+/* Fullscreen Table Overlay Mode (toggled by js/fullscreen_panel.js) */
 #dashboard-matrix-card.is-fullscreen {
     position: fixed !important;
     inset: 0 !important;
@@ -381,13 +377,8 @@ body.dashboard-fullscreen-open {
     z-index: 50;
 }
 
-/* Branch / Cost Center / Year fields moved into the header while fullscreen (dashboard.js).
-   Each field becomes an icon-prefixed input group, matching the search box beside it.
+/* Branch / Cost Center / Year fields in the fullscreen header (field styles: fullscreen_panel.css).
    Narrow screens: own line under the title and controls. Wide screens: between them. */
-.dashboard-filter-field .dashboard-fs-icon {
-    display: none;
-}
-
 #dashboard-fs-filter-slot {
     order: 3;
     min-width: 0;
@@ -400,103 +391,6 @@ body.dashboard-fullscreen-open {
         width: auto;
         display: flex;
         justify-content: center;
-    }
-}
-
-#dashboard-fs-filter-slot #dashboard-filter-fields {
-    width: 100%;
-    max-width: 52rem;
-    padding: 0;
-}
-
-#dashboard-fs-filter-slot #dashboard-filter-fields > .row {
-    --bs-gutter-x: 0;
-    --bs-gutter-y: 0;
-    margin: 0;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-#dashboard-fs-filter-slot .dashboard-filter-field {
-    display: flex;
-    align-items: stretch;
-    flex: 1 1 15rem;
-    width: auto;
-    min-width: 0;
-    padding: 0;
-}
-
-#dashboard-fs-filter-slot .dashboard-filter-field--year {
-    flex: 0 0 7.5rem;
-}
-
-#dashboard-fs-filter-slot .dashboard-filter-field > .form-label {
-    flex: 0 0 2.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 !important;
-    color: var(--bs-secondary-color, #69707a);
-    background-color: var(--bs-tertiary-bg, #f2f6fc);
-    border: 1px solid var(--bs-border-color, #c5ccd6);
-    border-right: 0;
-    border-radius: 0.35rem 0 0 0.35rem;
-    cursor: pointer;
-}
-
-#dashboard-fs-filter-slot .dashboard-fs-icon {
-    display: inline-block;
-}
-
-/* Text stays available to screen readers; sighted users get the icon and its tooltip. */
-#dashboard-fs-filter-slot .dashboard-fs-label-text {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    padding: 0 !important;
-    margin: -1px !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    white-space: nowrap !important;
-    border: 0 !important;
-}
-
-/* Same height and type size as the form-select-sm / input-group-sm controls in the header. */
-#dashboard-fs-filter-slot .ts-wrapper.form-select {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: calc(1.5em + 0.5rem + 2px);
-    font-size: 0.875rem;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    background-position: right 0.5rem center;
-}
-
-#dashboard-fs-filter-slot .ts-wrapper .ts-control {
-    min-height: calc(1.5em + 0.5rem);
-    padding: 0.25rem 1.75rem 0.25rem 0.5rem;
-    font-size: 0.875rem;
-}
-
-#dashboard-fs-filter-slot .single-branch-badge,
-#dashboard-fs-filter-slot .dashboard-filter-field > .alert {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    font-size: 0.875rem;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-}
-
-@media (max-width: 767.98px) {
-    #dashboard-fs-filter-slot #dashboard-filter-fields > .row {
-        flex-wrap: wrap;
-    }
-
-    #dashboard-fs-filter-slot .dashboard-filter-field,
-    #dashboard-fs-filter-slot .dashboard-filter-field--year {
-        flex: 1 1 100%;
     }
 }
 
@@ -515,40 +409,4 @@ body.dashboard-fullscreen-open {
     flex: 1 1 auto;
     max-height: none !important;
     height: 100%;
-}
-
-/* Dark theme for the Branch / Cost Center / Year Tom Select fields (page card and fullscreen header).
-   Colours match theme-override.css .form-select in dark mode. */
-body.theme-dark #dashboard-filter-fields .ts-wrapper.form-select,
-body.theme-dark #dashboard-filter-fields .ts-control,
-body.theme-dark #dashboard-filter-fields .ts-control input,
-body.theme-dark #dashboard-filter-fields .ts-dropdown {
-    background-color: #2c2c2c !important;
-    border-color: #444 !important;
-    color: #e0e0e0 !important;
-}
-
-body.theme-dark #dashboard-filter-fields .ts-control .item {
-    background-color: transparent !important;
-    color: #e0e0e0 !important;
-}
-
-body.theme-dark #dashboard-filter-fields .ts-control input::placeholder {
-    color: #9a9a9a;
-}
-
-body.theme-dark #dashboard-filter-fields .ts-dropdown .option {
-    color: #e0e0e0;
-}
-
-body.theme-dark #dashboard-filter-fields .ts-dropdown .option.active,
-body.theme-dark #dashboard-filter-fields .ts-dropdown .option:hover {
-    background-color: #3a3f47;
-    color: #ffffff;
-}
-
-body.theme-dark #dashboard-fs-filter-slot .dashboard-filter-field > .form-label {
-    color: #b0b0b0;
-    background-color: #333;
-    border-color: #444;
 }

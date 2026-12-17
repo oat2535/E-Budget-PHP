@@ -1,0 +1,164 @@
+/* ==========================================================================
+   Fullscreen panels with their filters (pairs with js/fullscreen_panel.js).
+   Shared by the Dashboard and Summary pages; each page styles its own panel
+   (position, bar layout), this file styles the page lock and the filter fields.
+   ========================================================================== */
+
+body.eb-fullscreen-open {
+    overflow: hidden !important;
+}
+
+/* --- Filter fields: full labels on the page, icon-prefixed input groups in the slot --- */
+.eb-filter-field .eb-fs-icon {
+    display: none;
+}
+
+[data-eb-fullscreen-slot] [data-eb-fullscreen-fields] {
+    width: 100%;
+    max-width: 52rem;
+    padding: 0;
+}
+
+[data-eb-fullscreen-slot] [data-eb-fullscreen-fields] > .row {
+    --bs-gutter-x: 0;
+    --bs-gutter-y: 0;
+    margin: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+[data-eb-fullscreen-slot] .eb-filter-field {
+    display: flex;
+    align-items: stretch;
+    flex: 1 1 15rem;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+}
+
+[data-eb-fullscreen-slot] .eb-filter-field--narrow {
+    flex: 0 0 7.5rem;
+}
+
+[data-eb-fullscreen-slot] .eb-filter-field > .form-label {
+    flex: 0 0 2.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 !important;
+    color: var(--bs-secondary-color, #69707a);
+    background-color: var(--bs-tertiary-bg, #f2f6fc);
+    border: 1px solid var(--bs-border-color, #c5ccd6);
+    border-right: 0;
+    border-radius: 0.35rem 0 0 0.35rem;
+    cursor: pointer;
+}
+
+[data-eb-fullscreen-slot] .eb-fs-icon {
+    display: inline-block;
+}
+
+/* Text stays available to screen readers; sighted users get the icon and its tooltip. */
+[data-eb-fullscreen-slot] .eb-fs-label-text {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Same height and type size as the form-select-sm / input-group-sm controls beside them. */
+[data-eb-fullscreen-slot] .ts-wrapper.form-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: calc(1.5em + 0.5rem + 2px);
+    font-size: 0.875rem;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    background-position: right 0.5rem center;
+}
+
+[data-eb-fullscreen-slot] .ts-wrapper .ts-control {
+    min-height: calc(1.5em + 0.5rem);
+    padding: 0.25rem 1.75rem 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+/* A branch locked to one value (badge / plain text) or a setup warning in place of a select. */
+[data-eb-fullscreen-slot] .eb-filter-field > .single-branch-badge,
+[data-eb-fullscreen-slot] .eb-filter-field > .form-control-plaintext,
+[data-eb-fullscreen-slot] .eb-filter-field > .alert {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    border: 1px solid var(--bs-border-color, #c5ccd6);
+    border-radius: 0 0.35rem 0.35rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The field's prefix already shows the icon. */
+[data-eb-fullscreen-slot] .eb-filter-field > .single-branch-badge > :is(i, svg),
+[data-eb-fullscreen-slot] .eb-filter-field > .form-control-plaintext > :is(i, svg) {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    [data-eb-fullscreen-slot] [data-eb-fullscreen-fields] > .row {
+        flex-wrap: wrap;
+    }
+
+    [data-eb-fullscreen-slot] .eb-filter-field,
+    [data-eb-fullscreen-slot] .eb-filter-field--narrow {
+        flex: 1 1 100%;
+    }
+}
+
+/* --- Dark theme: Tom Select filter fields on the page and in the slot.
+       Pages may set --eb-field-bg / --eb-field-border / --eb-field-text to their palette. --- */
+body.theme-dark [data-eb-fullscreen-fields] .ts-wrapper.form-select,
+body.theme-dark [data-eb-fullscreen-fields] .ts-control,
+body.theme-dark [data-eb-fullscreen-fields] .ts-control input,
+body.theme-dark [data-eb-fullscreen-fields] .ts-dropdown {
+    background-color: var(--eb-field-bg, #2c2c2c) !important;
+    border-color: var(--eb-field-border, #444) !important;
+    color: var(--eb-field-text, #e0e0e0) !important;
+}
+
+body.theme-dark [data-eb-fullscreen-fields] .ts-control .item {
+    background-color: transparent !important;
+    color: var(--eb-field-text, #e0e0e0) !important;
+}
+
+body.theme-dark [data-eb-fullscreen-fields] .ts-control input::placeholder {
+    color: #9a9a9a;
+}
+
+body.theme-dark [data-eb-fullscreen-fields] .ts-dropdown .option {
+    color: var(--eb-field-text, #e0e0e0);
+}
+
+body.theme-dark [data-eb-fullscreen-fields] .ts-dropdown .option.active,
+body.theme-dark [data-eb-fullscreen-fields] .ts-dropdown .option:hover {
+    background-color: #3a3f47;
+    color: #ffffff;
+}
+
+body.theme-dark [data-eb-fullscreen-slot] .eb-filter-field > .form-label {
+    color: #b0b0b0;
+    background-color: var(--eb-field-prefix-bg, #333);
+    border-color: var(--eb-field-border, #444);
+}
+
+body.theme-dark [data-eb-fullscreen-slot] .eb-filter-field > .single-branch-badge,
+body.theme-dark [data-eb-fullscreen-slot] .eb-filter-field > .form-control-plaintext {
+    border-color: var(--eb-field-border, #444);
+}

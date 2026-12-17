@@ -52,16 +52,21 @@ class SummaryTest extends TestCase
         $response->assertDontSee('collapseSummary', false);
     }
 
-    public function test_page_renders_with_both_year_labels_and_no_year_filter(): void
+    public function test_page_offers_the_budget_years_and_starts_on_the_system_year(): void
     {
         $year = (int) SystemSetting::current()->active_budget_year;
 
-        $response = $this->actingAs($this->admin())->get('/summary/overview');
+        // An unknown year in the address falls back to the system year.
+        $response = $this->actingAs($this->admin())->get('/summary/overview?year=1999');
 
         $response->assertStatus(200);
-        $response->assertSee('ปี '.$year, false);
-        $response->assertSee('ปี '.($year + 1), false);
-        $response->assertDontSee('summary-year-select', false);
+        $response->assertSee('id="summary-year"', false);
+        $this->assertMatchesRegularExpression('/<option value="'.$year.'"\s+selected/', $response->getContent());
+        $response->assertSeeText('ปี '.$year);
+        $response->assertSeeText('ปี '.($year + 1));
+        // Every year label names its offset from the chosen year, so the page can follow a new choice.
+        $response->assertSee('data-year-offset="1">'.($year + 1), false);
+        $response->assertSee('data-year-offset="0">'.$year, false);
     }
 
     public function test_data_requires_a_branch(): void
@@ -71,11 +76,11 @@ class SummaryTest extends TestCase
             ->assertJson(['status' => 'error']);
     }
 
-    public function test_budget_year_comes_from_the_system_and_not_the_request(): void
+    public function test_budget_year_defaults_to_the_system_year(): void
     {
         $year = (int) SystemSetting::current()->active_budget_year;
 
-        $response = $this->actingAs($this->admin())->getJson("/api/summary/data?branch={$this->branch()}&year=1999");
+        $response = $this->actingAs($this->admin())->getJson("/api/summary/data?branch={$this->branch()}");
 
         $response->assertStatus(200)->assertJson([
             'status' => 'ok',
@@ -84,6 +89,28 @@ class SummaryTest extends TestCase
             'previous_label' => $year,
         ]);
         $this->assertContains('FH8', array_column($response->json('rows'), 'code'));
+    }
+
+    public function test_chosen_budget_year_is_compared_with_the_year_before_it(): void
+    {
+        // Budget prepared in 2025 plans for 2026, compared with the 2025 plan (prepared in 2024).
+        $response = $this->actingAs($this->admin())->getJson("/api/summary/data?branch={$this->branch()}&year=2025");
+
+        $response->assertStatus(200)->assertJson([
+            'status' => 'ok',
+            'budget_year' => 2025,
+            'current_label' => 2026,
+            'previous_label' => 2025,
+        ]);
+    }
+
+    public function test_an_invalid_budget_year_is_rejected(): void
+    {
+        foreach (['year=abc', 'year=1999', 'year=2101', 'year=2025.5', 'year[]=2025'] as $year) {
+            $this->actingAs($this->admin())->getJson("/api/summary/data?branch={$this->branch()}&{$year}")
+                ->assertStatus(400)
+                ->assertJson(['status' => 'error']);
+        }
     }
 
     public function test_user_without_dashboard_access_is_refused(): void
@@ -122,6 +149,10 @@ class SummaryTest extends TestCase
             "attachment; filename=\"Summary_{$this->branch()}_{$label}.xlsx\""
         );
         $this->assertStringStartsWith("PK\x03\x04", $response->getContent());
+
+        $this->actingAs($this->admin())->get("/api/summary/export?branch={$this->branch()}&year=2025")
+            ->assertStatus(200)
+            ->assertHeader('Content-Disposition', "attachment; filename=\"Summary_{$this->branch()}_2026.xlsx\"");
     }
 
     public function test_export_follows_the_same_access_rules_as_the_page(): void

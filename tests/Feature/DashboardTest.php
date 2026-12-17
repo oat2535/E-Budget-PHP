@@ -42,8 +42,12 @@ class DashboardTest extends TestCase
     {
         $html = $this->actingAs($this->getAdminUser())->get('/dashboard')->assertOk()->getContent();
 
-        // dashboard.js moves #dashboard-filter-fields into the header slot while fullscreen,
-        // so all three filters must live inside that block, and the slot inside the table card.
+        // fullscreen_panel.js moves #dashboard-filter-fields into the header slot while fullscreen,
+        // so all three filters must live inside that block, wired to the table card by data attributes.
+        $this->assertStringContainsString('id="dashboard-matrix-card" data-eb-fullscreen', $html);
+        $this->assertStringContainsString('data-eb-fullscreen-toggle="dashboard-matrix-card"', $html);
+        $this->assertStringContainsString('data-eb-fullscreen-fields="dashboard-matrix-card"', $html);
+        $this->assertMatchesRegularExpression('/id="dashboard-fs-filter-slot"[^>]*data-eb-fullscreen-slot/', $html);
         $fields = strpos($html, 'id="dashboard-filter-fields"');
         $metaStrip = strpos($html, 'id="dashboard-meta-strip"');
         $this->assertNotFalse($fields);

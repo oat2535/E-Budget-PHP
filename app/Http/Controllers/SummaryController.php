@@ -13,7 +13,8 @@ use Illuminate\Http\Response;
 
 /**
  * The Summary landing page (menu buttons only, no figures) and the OVERVIEW page:
- * year-on-year budget comparison. Same access rules as the Dashboard; the year is set by the system.
+ * year-on-year budget comparison. Same access rules and filters as the Dashboard: the chosen budget
+ * year (system year by default) is compared with the year before it.
  */
 class SummaryController extends Controller
 {
@@ -35,10 +36,11 @@ class SummaryController extends Controller
 
     public function index(Request $request): Response
     {
-        $year = (int) SystemSetting::current()->active_budget_year;
+        $yearData = $this->yearViewData($request);
+        $year = $yearData['selected_year'];
 
         return response()
-            ->view('budget.summary', $this->filterViewData($request) + [
+            ->view('budget.summary', $this->filterViewData($request) + $yearData + [
                 'current_label' => $year + SummaryService::LABEL_YEAR_OFFSET,
                 'previous_label' => $year - 1 + SummaryService::LABEL_YEAR_OFFSET,
             ])
@@ -83,7 +85,10 @@ class SummaryController extends Controller
             return [null, $error];
         }
 
-        $year = (int) SystemSetting::current()->active_budget_year;
+        [$year, $error] = $this->resolveYearFilter($request);
+        if ($error) {
+            return [null, $error];
+        }
 
         return [SummaryService::build($branch, $year, $costCenter), null];
     }

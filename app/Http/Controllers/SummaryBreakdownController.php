@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesDashboardFilters;
-use App\Models\SystemSetting;
 use App\Services\BudgetBreakdownService;
 use App\Services\SummaryService;
 use App\Services\XlsxExportService;
@@ -13,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * Summary sub-pages (VET / NON VET / FIX ASSET / EXPENSE): one budget area month by month.
- * Same access rules and filters as the Summary page; the year is set by the system.
+ * Same access rules and filters as the Summary page, including the budget year (system year by default).
  * The {report} route parameter is limited to BudgetBreakdownService::slugs().
  */
 class SummaryBreakdownController extends Controller
@@ -23,13 +22,14 @@ class SummaryBreakdownController extends Controller
     public function index(Request $request, string $report): Response
     {
         $config = BudgetBreakdownService::REPORTS[$report];
+        $yearData = $this->yearViewData($request);
 
         return response()
-            ->view('budget.summary_breakdown', $this->filterViewData($request) + [
+            ->view('budget.summary_breakdown', $this->filterViewData($request) + $yearData + [
                 'report' => $report,
                 'report_title' => $config['title'],
                 'report_menu' => $config['menu'],
-                'year_label' => (int) SystemSetting::current()->active_budget_year + SummaryService::LABEL_YEAR_OFFSET,
+                'year_label' => $yearData['selected_year'] + SummaryService::LABEL_YEAR_OFFSET,
             ])
             ->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
@@ -73,7 +73,10 @@ class SummaryBreakdownController extends Controller
             return [null, $error];
         }
 
-        $year = (int) SystemSetting::current()->active_budget_year;
+        [$year, $error] = $this->resolveYearFilter($request);
+        if ($error) {
+            return [null, $error];
+        }
 
         return [BudgetBreakdownService::build($report, $branch, $year, $costCenter), null];
     }

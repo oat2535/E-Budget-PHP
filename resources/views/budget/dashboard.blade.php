@@ -5,7 +5,8 @@
 
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261218_02" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261218_03" />
 @endsection
 
 @section('content')
@@ -39,13 +40,13 @@
     <div class="card shadow-sm mb-3">
         <div class="card-body py-3">
             <div class="row g-3 align-items-end">
-                {{-- Branch / Cost Center / Year: dashboard.js moves this block into the table header while fullscreen. --}}
-                <div id="dashboard-filter-fields" class="col-12 col-lg-9">
+                {{-- Branch / Cost Center / Year: fullscreen_panel.js moves this block into the table header while fullscreen. --}}
+                <div id="dashboard-filter-fields" class="col-12 col-lg-9" data-eb-fullscreen-fields="dashboard-matrix-card">
                 <div class="row g-3 align-items-end">
-                <div class="col-12 col-md-4 dashboard-filter-field">
+                <div class="col-12 col-md-4 eb-filter-field">
                     <label for="dashboard-branch-select" class="form-label fw-semibold small mb-1" title="สาขา (TLPH)">
-                        <i class="fas fa-hospital-alt dashboard-fs-icon" aria-hidden="true"></i>
-                        <span class="dashboard-fs-label-text">
+                        <i class="fas fa-hospital-alt eb-fs-icon" aria-hidden="true"></i>
+                        <span class="eb-fs-label-text">
                             สาขา (TLPH) <span class="text-danger">*</span>
                             <span class="text-muted fw-normal">
                                 {{ $can_view_all_branches ? '(เลือกดูรายสาขา หรือทุกสาขา)' : '(เลือกดูได้ครั้งละ 1 สาขา)' }}
@@ -85,10 +86,10 @@
                     @endif
                 </div>
 
-                <div class="col-12 col-md-4 dashboard-filter-field">
+                <div class="col-12 col-md-4 eb-filter-field">
                     <label for="dashboard-cost-center-select" class="form-label fw-semibold small mb-1" title="Cost Center (ศูนย์ต้นทุน)">
-                        <i class="fas fa-sitemap dashboard-fs-icon" aria-hidden="true"></i>
-                        <span class="dashboard-fs-label-text">Cost Center <span class="text-muted fw-normal">(ศูนย์ต้นทุน)</span></span>
+                        <i class="fas fa-sitemap eb-fs-icon" aria-hidden="true"></i>
+                        <span class="eb-fs-label-text">Cost Center <span class="text-muted fw-normal">(ศูนย์ต้นทุน)</span></span>
                     </label>
                     <select id="dashboard-cost-center-select" class="form-select">
                         @if(count($allowed_cost_centers) > 1)
@@ -102,10 +103,10 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-4 dashboard-filter-field dashboard-filter-field--year">
+                <div class="col-12 col-md-4 eb-filter-field eb-filter-field--narrow">
                     <label for="dashboard-year-select" class="form-label fw-semibold small mb-1" title="ปีงบประมาณ">
-                        <i class="fas fa-calendar-alt dashboard-fs-icon" aria-hidden="true"></i>
-                        <span class="dashboard-fs-label-text">ปีงบประมาณ</span>
+                        <i class="fas fa-calendar-alt eb-fs-icon" aria-hidden="true"></i>
+                        <span class="eb-fs-label-text">ปีงบประมาณ</span>
                     </label>
                     <select id="dashboard-year-select" class="form-select">
                         @foreach($budget_years as $yr)
@@ -126,7 +127,7 @@
     <div id="dashboard-error-banner" class="alert alert-danger d-none mb-3" role="alert"></div>
 
     <!-- Main P&L Matrix Card -->
-    <div class="card shadow-sm mb-4" id="dashboard-matrix-card">
+    <div class="card shadow-sm mb-4" id="dashboard-matrix-card" data-eb-fullscreen>
         <div class="card-header py-2 px-3">
             <div class="row g-2 align-items-center justify-content-between">
                 <div class="col-12 col-xl-auto d-flex flex-wrap align-items-center gap-2">
@@ -135,8 +136,8 @@
                     <span id="dashboard-row-count" class="badge bg-light text-dark border small">{{ $selected_branch ? 'กำลังเตรียม...' : 'รอเลือกสาขา' }}</span>
                 </div>
 
-                {{-- Fullscreen only: dashboard.js moves #dashboard-filter-fields in here. --}}
-                <div id="dashboard-fs-filter-slot" class="col-12 dashboard-fs-filters d-none" role="group" aria-label="ตัวกรองข้อมูล"></div>
+                {{-- Fullscreen only: fullscreen_panel.js moves #dashboard-filter-fields in here. --}}
+                <div id="dashboard-fs-filter-slot" class="col-12 d-none" data-eb-fullscreen-slot role="group" aria-label="ตัวกรองข้อมูล"></div>
 
                 <div class="col-12 col-xl-auto d-flex flex-wrap align-items-center gap-2">
                     <select id="dashboard-row-filter" class="form-select form-select-sm" style="width: auto; min-width: 190px;">
@@ -148,7 +149,7 @@
                         <span class="input-group-text"><i class="fas fa-search"></i></span>
                         <input type="text" id="dashboard-search-input" class="form-control" placeholder="ค้นหา GL Code / ชื่อบัญชี..." />
                     </div>
-                    <button type="button" id="btn-dashboard-fullscreen" class="btn btn-outline-primary btn-sm fw-semibold" title="เปิดดูตารางแบบเต็มหน้าจอ" aria-pressed="false">
+                    <button type="button" id="btn-dashboard-fullscreen" class="btn btn-outline-primary btn-sm fw-semibold" data-eb-fullscreen-toggle="dashboard-matrix-card" title="เปิดดูตารางแบบเต็มหน้าจอ" data-fs-title-enter="เปิดดูตารางแบบเต็มหน้าจอ" data-fs-title-exit="ย่อหน้าจอกลับปกติ (Esc)" aria-pressed="false">
                         <span data-fs-label="enter"><i class="fas fa-expand me-1"></i>เต็มหน้าจอ</span>
                         <span data-fs-label="exit" class="d-none"><i class="fas fa-compress me-1"></i>ย่อหน้าจอ (Esc)</span>
                     </button>
@@ -199,5 +200,6 @@
 
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
-<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261218_02"></script>
+<script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_01"></script>
+<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261218_03"></script>
 @endsection
