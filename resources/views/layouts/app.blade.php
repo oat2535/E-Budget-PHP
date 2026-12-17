@@ -20,7 +20,7 @@
         @yield('vendor_css')
         <link href="{{ asset('static/budget_app/css/styles.css') }}?v=20261120_03" rel="stylesheet" />
         <link href="{{ asset('static/budget_app/css/theme-override.css') }}?v=20261120_01" rel="stylesheet" />
-        <link href="{{ asset('static/budget_app/css/polish.css') }}?v=20261120_01" rel="stylesheet" />
+        <link href="{{ asset('static/budget_app/css/polish.css') }}?v=20261217_02" rel="stylesheet" />
         @yield('extra_css')
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('static/budget_app/assets/img/favicon-32.png') }}?v=20261217_01" />
         <link rel="icon" type="image/svg+xml" href="{{ asset('static/budget_app/assets/img/favicon.svg') }}?v=20261217_01" />
@@ -50,6 +50,7 @@
         </style>
     </head>
     <body class="nav-fixed" data-authenticated="{{ Auth::check() ? 'true' : 'false' }}" data-username="{{ Auth::user()->username ?? '' }}" data-privileged="{{ ($is_privileged_user ?? false) ? 'true' : 'false' }}" data-executive-view-only="{{ ($is_view_only ?? false) ? 'true' : 'false' }}" data-view-only="{{ ($is_view_only ?? false) ? 'true' : 'false' }}" data-idle-timeout-seconds="{{ $session_idle_timeout_seconds ?? '' }}" data-system-frozen="{{ ($system_frozen ?? false) ? 'true' : 'false' }}" data-frozen-exempt="{{ ($is_frozen_exempt_user ?? false) ? 'true' : 'false' }}" data-active-budget-year="{{ $active_budget_year ?? '' }}" data-frozen-message="{{ $frozen_message ?? '' }}" data-toggle-freeze-url="{{ route('toggle_freeze') }}" data-set-year-url="{{ route('set_active_year') }}" data-csrf-token="{{ csrf_token() }}">
+        <div id="ebTopSentinel" aria-hidden="true"></div>
         <script>
             // Apply theme immediately to prevent flash
             (function() {
@@ -1021,6 +1022,10 @@
             };
 
         </script>
+        <button type="button" id="ebBackToTop" class="eb-back-to-top" aria-label="เลื่อนไปด้านบนสุด" title="เลื่อนไปด้านบนสุด">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+        <script src="{{ asset('static/budget_app/js/back_to_top.js') }}?v=20261217_02" defer></script>
         @yield('extra_js')
     </body>
 </html>
