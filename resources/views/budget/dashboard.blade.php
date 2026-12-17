@@ -18,13 +18,6 @@
                         <div class="page-header-icon"><i data-feather="bar-chart-2"></i></div>
                         E-Budget Branch Dashboard
                     </h1>
-                    <div class="page-header-subtitle">
-                        @if($can_view_all_branches)
-                            สรุปงบประมาณสาขาในกลุ่ม TLPH ตามโครงสร้าง GL Actual Template (เลือกดูรายสาขา หรือทุกสาขา TLPH ไม่รวมเอกสารยกเลิก)
-                        @else
-                            สรุปงบประมาณสาขาในกลุ่ม TLPH ตามโครงสร้าง GL Actual Template (แสดงผลครั้งละ 1 สาขา ไม่รวมเอกสารยกเลิก)
-                        @endif
-                    </div>
                 </div>
                 <div class="col-12 col-xl-auto mt-3 mt-xl-0">
                     <div class="d-flex flex-wrap gap-2">
@@ -166,7 +159,7 @@
                     <thead id="dashboard-table-head"></thead>
                     <tbody id="dashboard-table-body">
                         <tr>
-                            <td colspan="36" class="dashboard-idle-cell">
+                            <td colspan="24" class="dashboard-idle-cell">
                                 <div class="dashboard-idle-banner text-muted">
                                     {{ $selected_branch ? 'กำลังเตรียมข้อมูล Dashboard...' : 'กรุณาเลือกสาขาเพื่อแสดงข้อมูลในตาราง' }}
                                 </div>
@@ -192,5 +185,5 @@
 
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
-<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261216_03"></script>
+<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261217_01"></script>
 @endsection

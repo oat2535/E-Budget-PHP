@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ResolvesDashboardFilters;
 use App\Models\SystemSetting;
-use App\Services\BudgetRoleService;
 use App\Services\DashboardService;
 use App\Services\XlsxExportService;
 use Illuminate\Http\JsonResponse;
@@ -13,51 +13,23 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    use ResolvesDashboardFilters;
+
     public function index(Request $request): View|Response
     {
-        if (! BudgetRoleService::canAccessDashboard($request)) {
-            abort(403, 'ไม่มีสิทธิ์ในการเข้าถึงแดชบอร์ด');
-        }
+        $filters = $this->filterViewData($request);
 
-        $allowedBranches = DashboardService::getAllowedBranchesForDashboard($request);
-        $canViewAll = DashboardService::canViewAllBranchesDashboard($request);
-        $settings = SystemSetting::current();
-        $activeYear = (int) $settings->active_budget_year;
         $budgetYears = DashboardService::getDashboardBudgetYears();
-
+        $selectedYear = (int) SystemSetting::current()->active_budget_year;
         $requestedYear = $request->query('year');
-        $selectedYear = $activeYear;
-        if ($requestedYear && is_numeric($requestedYear)) {
-            $parsed = (int) $requestedYear;
-            if (in_array($parsed, $budgetYears, true)) {
-                $selectedYear = $parsed;
-            }
-        }
-
-        $allowedCodes = array_column($allowedBranches, 'code');
-        $requestedBranch = strtoupper(trim((string) $request->query('branch', '')));
-        $selectedBranch = ($requestedBranch && in_array($requestedBranch, $allowedCodes, true)) ? $requestedBranch : '';
-
-        $allowedCostCenters = BudgetRoleService::getAllowedCostCentersForDashboard($request);
-        $selectedCostCenter = (string) $request->query('cost_center', '');
-        $costCenterNames = array_column($allowedCostCenters, 'name');
-        if ($selectedCostCenter !== '' && ! in_array($selectedCostCenter, $costCenterNames, true) && strtoupper($selectedCostCenter) !== 'ALL') {
-            $selectedCostCenter = '';
-        }
-        if ($selectedCostCenter === '' && count($allowedCostCenters) === 1) {
-            $selectedCostCenter = $allowedCostCenters[0]['name'];
+        if ($requestedYear && is_numeric($requestedYear) && in_array((int) $requestedYear, $budgetYears, true)) {
+            $selectedYear = (int) $requestedYear;
         }
 
         return response()
-            ->view('budget.dashboard', [
-                'allowed_branches' => $allowedBranches,
-                'selected_branch' => $selectedBranch,
-                'is_single_branch_locked' => count($allowedBranches) === 1,
-                'can_view_all_branches' => $canViewAll,
+            ->view('budget.dashboard', $filters + [
                 'budget_years' => $budgetYears,
                 'selected_year' => $selectedYear,
-                'allowed_cost_centers' => $allowedCostCenters,
-                'selected_cost_center' => $selectedCostCenter,
             ])
             ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
             ->header('Pragma', 'no-cache')
@@ -66,13 +38,9 @@ class DashboardController extends Controller
 
     private function resolveDashboardPayloadOrError(Request $request): array
     {
-        if (! BudgetRoleService::canAccessDashboard($request)) {
-            return [null, null, response()->json(['status' => 'error', 'message' => 'ไม่มีสิทธิ์ในการเข้าถึงแดชบอร์ด'], 403)];
-        }
-
-        [$branchDict, $errMsg, $errStatus] = DashboardService::validateDashboardBranch($request, $request->query('branch'));
-        if ($errMsg) {
-            return [null, null, response()->json(['status' => 'error', 'message' => $errMsg], $errStatus)];
+        [$branchDict, $error] = $this->resolveBranchFilter($request);
+        if ($error) {
+            return [null, null, $error];
         }
 
         $rawYear = $request->query('year');
@@ -80,26 +48,14 @@ class DashboardController extends Controller
             $budgetYear = (int) SystemSetting::current()->active_budget_year;
         } else {
             if (! is_numeric($rawYear)) {
-                return [null, null, response()->json(['status' => 'error', 'message' => 'ปีงบประมาณไม่ถูกต้อง'], 400)];
+                return [null, null, $this->filterError('ปีงบประมาณไม่ถูกต้อง', 400)];
             }
             $budgetYear = (int) $rawYear;
         }
 
-        $allowedCostCenters = BudgetRoleService::getAllowedCostCentersForDashboard($request);
-        $rawCostCenter = trim((string) $request->query('cost_center', ''));
-        $costCenter = null;
-        if ($rawCostCenter !== '' && strtoupper($rawCostCenter) !== 'ALL') {
-            $found = false;
-            foreach ($allowedCostCenters as $cc) {
-                if (strcasecmp($cc['name'], $rawCostCenter) === 0 || strcasecmp($cc['code'], $rawCostCenter) === 0) {
-                    $found = true;
-                    $costCenter = $cc['name'];
-                    break;
-                }
-            }
-            if (! $found) {
-                return [null, null, response()->json(['status' => 'error', 'message' => 'ท่านไม่มีสิทธิ์เข้าดูข้อมูล Cost Center นี้'], 403)];
-            }
+        [$costCenter, $error] = $this->resolveCostCenterFilter($request);
+        if ($error) {
+            return [null, null, $error];
         }
 
         $payload = DashboardService::buildDashboardData($branchDict, $budgetYear, $costCenter);

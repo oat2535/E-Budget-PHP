@@ -8,10 +8,6 @@
         'january', 'february', 'march', 'april', 'may', 'june',
         'july', 'august', 'september', 'october', 'november', 'december'
     ];
-    const PCT_KEYS = [
-        'pct_jan', 'pct_feb', 'pct_mar', 'pct_apr', 'pct_may', 'pct_jun',
-        'pct_jul', 'pct_aug', 'pct_sep', 'pct_oct', 'pct_nov', 'pct_dec'
-    ];
 
     const state = {
         rows: [],
@@ -71,6 +67,13 @@
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         });
+    }
+
+    /** Money is shown in whole baht, like the reference workbook; calculations keep full precision. */
+    function formatAmount(val) {
+        const rounded = Math.round(Math.abs(Number(val || 0)));
+        const sign = Number(val) < 0 && rounded !== 0 ? '-' : '';
+        return sign + rounded.toLocaleString('en-US');
     }
 
     function escapeHtml(str) {
@@ -219,7 +222,7 @@
         groupRow += '<th colspan="3" class="grp-identity sticky-col-span-3">โครงสร้าง P&amp;L (GL Template)</th>';
         groupRow += '<th colspan="5" class="grp-actual">GL Actual Baseline</th>';
         groupRow += '<th colspan="13" class="grp-budget col-monthly">Budget รายเดือน (บาท)</th>';
-        groupRow += '<th colspan="13" class="grp-pct col-pct">สัดส่วน % ต่อรายได้รวม</th>';
+        groupRow += '<th class="grp-pct col-pct">สัดส่วน % ต่อรายได้รวม</th>';
         groupRow += '<th colspan="2" class="grp-compare col-compare-only">สรุปเทียบ Actual (12M)</th>';
         groupRow += '</tr>';
 
@@ -238,9 +241,6 @@
         });
         colRow += '<th class="col-monthly">Total</th>';
 
-        monthShort.forEach(function (m) {
-            colRow += '<th class="col-pct">' + m + '</th>';
-        });
         colRow += '<th class="col-pct" title="สัดส่วนต่อรายได้รวมทั้งปี ยกเว้น 51000002, 51000004 เทียบรายได้ 41100001+41200003 / 51000003 เทียบ 41100002 / 52000008 เทียบ 41100001">Total</th>';
 
         colRow += '<th class="col-compare-only">Budget Total</th>';
@@ -251,16 +251,26 @@
         syncTopScrollBar();
     }
 
-    function numCellHtml(value, extraClass) {
-        const num = Number(value || 0);
+    function numberCellHtml(num, text, isZero, extraClass) {
         const classes = ['num-cell'];
         if (extraClass) classes.push(extraClass);
-        if (Math.abs(num) < 0.005) {
+        if (isZero) {
             classes.push('val-zero');
         } else if (num < 0) {
             classes.push('val-negative');
         }
-        return '<td class="' + classes.join(' ') + '">' + formatNum2(num) + '</td>';
+        return '<td class="' + classes.join(' ') + '">' + text + '</td>';
+    }
+
+    function amountCellHtml(value, extraClass) {
+        const num = Number(value || 0);
+        return numberCellHtml(num, formatAmount(num), Math.round(Math.abs(num)) === 0, extraClass);
+    }
+
+    /** Ratios and growth rates keep two decimals. */
+    function rateCellHtml(value) {
+        const num = Number(value || 0);
+        return numberCellHtml(num, formatNum2(num), Math.abs(num) < 0.005);
     }
 
     function pctCellHtml(value, extraClass) {
@@ -339,7 +349,7 @@
                     '<div class="small text-muted">กรุณาเลือกสาขา (TLPH) จากตัวเลือกด้านบนเพื่อโหลดและแสดงข้อมูลในตาราง</div>' +
                     '</div>';
             }
-            el.tbody.innerHTML = '<tr><td colspan="36" class="dashboard-idle-cell">' + bannerHtml + '</td></tr>';
+            el.tbody.innerHTML = '<tr><td colspan="24" class="dashboard-idle-cell">' + bannerHtml + '</td></tr>';
         }
         setLoading(false);
         syncTopScrollBar();
@@ -357,7 +367,7 @@
         }
 
         if (!rows.length) {
-            el.tbody.innerHTML = '<tr><td colspan="36" class="text-center py-4 text-muted">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
+            el.tbody.innerHTML = '<tr><td colspan="24" class="text-center py-4 text-muted">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
             syncTopScrollBar();
             return;
         }
@@ -370,24 +380,21 @@
             tr += '<td class="sticky-col-2"><code>' + escapeHtml(r.general_ledger_code) + '</code></td>';
             tr += '<td class="sticky-col-3" title="' + escapeHtml(r.gl_name) + '">' + escapeHtml(r.gl_name) + '</td>';
 
-            tr += numCellHtml(r.actual_value);
-            tr += numCellHtml(r.per_month_value);
-            tr += numCellHtml(r.annualized_value);
-            tr += numCellHtml(r.sales_ratio);
-            tr += numCellHtml(r.growth_rate);
+            tr += amountCellHtml(r.actual_value);
+            tr += amountCellHtml(r.per_month_value);
+            tr += amountCellHtml(r.annualized_value);
+            tr += rateCellHtml(r.sales_ratio);
+            tr += rateCellHtml(r.growth_rate);
 
             for (let m = 0; m < MONTH_KEYS.length; m++) {
-                tr += numCellHtml(r[MONTH_KEYS[m]], 'col-monthly');
+                tr += amountCellHtml(r[MONTH_KEYS[m]], 'col-monthly');
             }
-            tr += numCellHtml(r.total, 'col-monthly fw-bold');
+            tr += amountCellHtml(r.total, 'col-monthly fw-bold');
 
-            for (let p = 0; p < PCT_KEYS.length; p++) {
-                tr += pctCellHtml(r[PCT_KEYS[p]]);
-            }
             tr += pctCellHtml(r.pct_total, 'fw-bold');
 
-            tr += numCellHtml(r.total, 'col-compare-only fw-bold');
-            tr += numCellHtml(r.diff_vs_actual, 'col-compare-only');
+            tr += amountCellHtml(r.total, 'col-compare-only fw-bold');
+            tr += amountCellHtml(r.diff_vs_actual, 'col-compare-only');
             tr += '</tr>';
             htmlParts.push(tr);
         }
