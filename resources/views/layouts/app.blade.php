@@ -119,6 +119,12 @@
                     </a>
                 </li>
                 @endif
+                <!-- User manual: new tab, opened at the section for this page ($manual_url, AppServiceProvider) -->
+                <li class="nav-item me-3">
+                    <a class="btn btn-transparent-dark d-flex align-items-center" href="{{ $manual_url }}" target="_blank" rel="noopener" title="คู่มือการใช้งาน (เปิดแท็บใหม่)" aria-label="คู่มือการใช้งาน">
+                        <i data-feather="help-circle" class="me-1"></i><span class="d-none d-md-inline">คู่มือ</span>
+                    </a>
+                </li>
                 <!-- Theme Toggle Dropdown -->
                 <li class="nav-item dropdown no-caret me-3">
                     <a class="btn btn-icon btn-transparent-dark dropdown-toggle" id="navbarDropdownTheme" href="javascript:void(0);" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Toggle Theme">

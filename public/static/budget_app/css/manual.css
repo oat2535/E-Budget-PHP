@@ -1,0 +1,452 @@
+/* ==========================================================================
+   User manual page (/manual): table of contents, step boxes, tip and caution
+   boxes, button chips. Light, flat and dark themes; print without the app chrome.
+   ========================================================================== */
+
+:root {
+    --mn-accent: #0061f2;
+    --mn-on-accent: #ffffff;
+    --mn-text: #4a515b;
+    --mn-heading: #212832;
+    --mn-muted: #69707a;
+    --mn-line: #e3e6ec;
+    --mn-hover: #f2f6fc;
+    --mn-toc-active: #e5efff;
+    --mn-step-bg: #f8fafc;
+    --mn-step-border: #e3e6ec;
+    --mn-chip-bg: #eef3ff;
+    --mn-chip-border: #c9d8fb;
+    --mn-chip-text: #0b3d91;
+    --mn-caution-bg: #fff8eb;
+    --mn-caution-border: #f4a100;
+    --mn-caution-text: #6b4200;
+    --mn-tip-bg: #ebf9f3;
+    --mn-tip-border: #00ac69;
+    --mn-tip-text: #075e3c;
+    --mn-table-head: #f2f6fc;
+}
+
+body.theme-flat {
+    --mn-accent: var(--bs-primary);
+}
+
+/* Dark values only on screen, so printing always uses the light palette. */
+@media screen {
+    body.theme-dark {
+        --mn-accent: #6ea8fe;
+        --mn-on-accent: #0b1220;
+        --mn-text: #cfd4da;
+        --mn-heading: #f1f3f5;
+        --mn-muted: #a0a0a0;
+        --mn-line: #3a3a3a;
+        --mn-hover: #2a2a2a;
+        --mn-toc-active: #1c3150;
+        --mn-step-bg: #262626;
+        --mn-step-border: #3a3a3a;
+        --mn-chip-bg: #1d2a3f;
+        --mn-chip-border: #34507a;
+        --mn-chip-text: #c6dbff;
+        --mn-caution-bg: #33270f;
+        --mn-caution-border: #d58f00;
+        --mn-caution-text: #fbe3a6;
+        --mn-tip-bg: #0f2c21;
+        --mn-tip-border: #20b97e;
+        --mn-tip-text: #b4efd5;
+        --mn-table-head: #2c2c2c;
+    }
+}
+
+/* Search hides cards and entries with [hidden]; .card's display must not win. */
+.manual-page [hidden] {
+    display: none !important;
+}
+
+/* The manual has its own layout (layouts/manual): no navbar, so anchors only keep a small gap. */
+.manual-section,
+.manual-content [id] {
+    scroll-margin-top: 1rem;
+}
+
+/* ---------- Table of contents ---------- */
+
+.manual-search .input-group-text svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+body.theme-dark .manual-search .form-control,
+body.theme-dark .manual-search .input-group-text {
+    border-color: var(--mn-line);
+    background: #2c2c2c;
+    color: var(--mn-heading);
+}
+
+body.theme-dark .manual-search .form-control::placeholder {
+    color: var(--mn-muted);
+}
+
+.manual-toc-list,
+.manual-toc-sub {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.manual-toc-list {
+    margin-top: 0.75rem;
+}
+
+.manual-toc-link {
+    display: block;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.375rem;
+    color: var(--mn-text);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.manual-toc-link:hover,
+.manual-toc-link:focus-visible {
+    background: var(--mn-hover);
+    color: var(--mn-heading);
+}
+
+.manual-toc-link.active {
+    background: var(--mn-toc-active);
+    color: var(--mn-accent);
+}
+
+.manual-toc-section {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: var(--mn-heading);
+}
+
+.manual-toc-section svg {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.1rem;
+}
+
+.manual-toc-sub {
+    margin: 0.1rem 0 0.35rem 1rem;
+    padding-left: 0.5rem;
+    border-left: 2px solid var(--mn-line);
+}
+
+.manual-toc-sub .manual-toc-link {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.8125rem;
+}
+
+@media (min-width: 992px) {
+    .manual-toc-card {
+        position: sticky;
+        top: 1rem;
+    }
+
+    .manual-toc {
+        max-height: calc(100vh - 6.75rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+/* Narrow screens: the contents sit above the manual, so list the sections only. */
+@media (max-width: 991.98px) {
+    .manual-toc-sub {
+        display: none;
+    }
+}
+
+/* ---------- Section cards ---------- */
+
+.manual-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0;
+    color: var(--mn-heading);
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.manual-section-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    background: var(--mn-chip-bg);
+    color: var(--mn-accent);
+}
+
+.manual-section-icon svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.manual-empty .card-body {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--mn-muted);
+}
+
+/* ---------- Manual text ---------- */
+
+.manual-content {
+    color: var(--mn-text);
+    font-size: 0.95rem;
+    line-height: 1.75;
+}
+
+.manual-content > :last-child {
+    margin-bottom: 0;
+}
+
+.manual-content h3 {
+    margin: 1.75rem 0 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--mn-line);
+    color: var(--mn-heading);
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.manual-content h4 {
+    margin: 1.25rem 0 0.5rem;
+    color: var(--mn-heading);
+    font-size: 0.975rem;
+    font-weight: 600;
+}
+
+.manual-content > h3:first-child {
+    margin-top: 0;
+}
+
+.manual-content strong {
+    color: var(--mn-heading);
+}
+
+.heading-permalink {
+    margin-left: 0.4rem;
+    color: var(--mn-muted);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.manual-content h3:hover .heading-permalink,
+.manual-content h4:hover .heading-permalink {
+    opacity: 1;
+}
+
+/* Numbered steps: one box per step with a numbered circle. */
+.manual-content ol {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: mn-step;
+}
+
+.manual-content ol > li {
+    position: relative;
+    margin-bottom: 0.5rem;
+    padding: 0.55rem 0.9rem 0.55rem 3rem;
+    border: 1px solid var(--mn-step-border);
+    border-radius: 0.5rem;
+    background: var(--mn-step-bg);
+    counter-increment: mn-step;
+}
+
+.manual-content ol > li::before {
+    content: counter(mn-step);
+    position: absolute;
+    top: 0.6rem;
+    left: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--mn-accent);
+    color: var(--mn-on-accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.manual-content ol > li > ul {
+    margin: 0.35rem 0 0;
+}
+
+.manual-content ul {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+}
+
+.manual-content ul > li::marker {
+    color: var(--mn-accent);
+}
+
+/* Caution and tip boxes (blockquotes; UserManualService adds the class). */
+.manual-content blockquote {
+    position: relative;
+    margin: 0 0 1rem;
+    padding: 0.7rem 1rem 0.7rem 2.75rem;
+    border: 1px solid;
+    border-left-width: 4px;
+    border-radius: 0.5rem;
+}
+
+.manual-content blockquote::before {
+    content: "";
+    position: absolute;
+    top: 0.95rem;
+    left: 0.95rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    background: currentColor;
+    -webkit-mask: var(--mn-callout-icon) no-repeat center / contain;
+    mask: var(--mn-callout-icon) no-repeat center / contain;
+}
+
+.manual-content blockquote p {
+    margin-bottom: 0.5rem;
+}
+
+.manual-content blockquote > :last-child {
+    margin-bottom: 0;
+}
+
+.manual-content blockquote strong {
+    color: inherit;
+}
+
+.manual-caution {
+    --mn-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cline x1='12' y1='9' x2='12' y2='13'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
+    border-color: var(--mn-caution-border);
+    background: var(--mn-caution-bg);
+    color: var(--mn-caution-text);
+}
+
+.manual-tip {
+    --mn-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='13 2 3 14 12 14 11 22 21 10 12 10 13 2'/%3E%3C/svg%3E");
+    border-color: var(--mn-tip-border);
+    background: var(--mn-tip-bg);
+    color: var(--mn-tip-text);
+}
+
+/* Inline code = a button or field label exactly as it reads on screen. */
+.manual-content code {
+    padding: 0.08rem 0.45rem;
+    border: 1px solid var(--mn-chip-border);
+    border-radius: 0.375rem;
+    background: var(--mn-chip-bg);
+    box-shadow: 0 1px 0 var(--mn-chip-border);
+    color: var(--mn-chip-text);
+    font-family: inherit;
+    font-size: 0.85em;
+    font-weight: 600;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+/* Tables */
+.manual-content table {
+    width: 100%;
+    margin-bottom: 1rem;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.manual-content th,
+.manual-content td {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--mn-line);
+    vertical-align: top;
+}
+
+.manual-content th {
+    background: var(--mn-table-head);
+    color: var(--mn-heading);
+    font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+    .manual-content table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+/* ---------- Print (Ctrl+P / Save as PDF): the manual only ---------- */
+@media print {
+    .manual-aside,
+    #ebBackToTop,
+    .heading-permalink {
+        display: none !important;
+    }
+
+    body,
+    body.theme-dark,
+    body.theme-dark .card,
+    body.theme-dark .card-header {
+        background: #fff !important;
+        border-color: #dee2e6 !important;
+        color: #212832 !important;
+    }
+
+    .page-header {
+        padding-bottom: 1rem !important;
+        background: none !important;
+    }
+
+    .page-header .page-header-title,
+    .page-header .page-header-subtitle,
+    .page-header .page-header-icon {
+        color: #212832 !important;
+    }
+
+    .manual-page {
+        margin-top: 0 !important;
+    }
+
+    .manual-page .col-lg-9 {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .manual-section {
+        border: 1px solid #dee2e6 !important;
+        box-shadow: none !important;
+    }
+
+    .manual-content ol > li,
+    .manual-content blockquote,
+    .manual-content tr {
+        break-inside: avoid;
+    }
+
+    .manual-content h3,
+    .manual-content h4 {
+        break-after: avoid;
+    }
+
+    .manual-content ol > li::before,
+    .manual-content code,
+    .manual-content blockquote,
+    .manual-content th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

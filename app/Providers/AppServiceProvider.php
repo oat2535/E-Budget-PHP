@@ -6,6 +6,7 @@ use App\Auth\ImedxUserProvider;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\BudgetRoleService;
+use App\Services\UserManualService;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
@@ -19,7 +20,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(UserManualService::class, fn () => new UserManualService(
+            config('manual.sections', []),
+            resource_path('manual'),
+        ));
     }
 
     /**
@@ -57,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
             $isViewOnly = BudgetRoleService::isViewOnlyUser($request);
             $isExecutive = BudgetRoleService::isExecutiveViewOnlyUser($request);
             $isDistrict = BudgetRoleService::isDistrictViewOnlyUser($request);
-            $isPrivileged = BudgetRoleService::isPrivilegedUserAccount($user, $request) && ! $isViewOnly;
+            $isPrivileged = BudgetRoleService::isPrivilegedUser($request);
 
             $settings = SystemSetting::loadSetting();
             $currentYear = (int) date('Y');
@@ -84,6 +88,12 @@ class AppServiceProvider extends ServiceProvider
                 'can_access_gl_actual_template' => BudgetRoleService::canAccessGlActualTemplate($request),
                 'budget_year_options' => range($currentYear - 1, $currentYear + 4),
             ]);
+        });
+
+        // Navbar "คู่มือ" button: the manual, opened at the section for the current page.
+        // Only the layout needs it, so it is worked out once per page rather than once per view.
+        View::composer('layouts.app', function ($view) {
+            $view->with('manual_url', $this->app->make(UserManualService::class)->urlFor(request()));
         });
     }
 }

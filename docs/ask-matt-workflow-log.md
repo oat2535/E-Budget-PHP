@@ -136,3 +136,70 @@
   - ตรวจด้วยภาพหน้าจอ Edge ที่ 1500px
   - `php artisan test` ได้ผลเท่าเดิม
   - commit "feat(summary): move the fullscreen button into the filter card" ขึ้น main และ uat
+
+## 2026-12-18 — คู่มือการใช้งาน (/manual) และปุ่ม "คู่มือ" บน navbar
+- **คำขอ**: สร้างคู่มือการใช้งานทุกฟังก์ชันให้ user อ่านเข้าใจง่าย และเพิ่มปุ่มคู่มือบน navbar
+- **Flow**: grill-with-docs (ทำในหน้านี้) → implement → tdd → code-review (**workflow-agent**)
+  - agent หยุดกลางคันเพราะ rate limit 5 ชั่วโมง แล้วส่ง SendMessage ให้ทำต่อจากจุดเดิม
+- **การตัดสินใจ**:
+  - เป็นหน้าเว็บในระบบ (Markdown แยกไฟล์ + registry ใน `config/manual.php`)
+  - ซ่อนหัวข้อที่ผู้ใช้ไม่มีสิทธิ์
+  - ใช้ไอคอนและกรอบขั้นตอน ไม่ใช้ภาพหน้าจอ
+  - ปุ่มเปิดแท็บใหม่ไปที่หัวข้อของหน้าปัจจุบัน
+- **ผลลัพธ์**:
+  - คู่มือมี 11 หัวข้อ
+  - เพิ่ม `BudgetRoleService::isPrivilegedUser` เป็นจุดเดียวที่ตัดสินสิทธิ์ admin
+  - cache HTML ด้วย key `manual:v{RENDER_VERSION}:{id}:{filemtime}`
+  - `php artisan test` ได้ 172 ผ่าน และ 5 ไม่ผ่าน ทั้ง 5 ข้อไม่ผ่านอยู่ก่อนแล้ว
+  - commit "feat(manual): add an in-app user manual with a navbar button" (และ "docs(agents): work inline by default") ขึ้น main และ uat
+  - เรื่องที่ค้างให้ผู้ใช้ตัดสิน: เพิ่ม `league/commonmark` ใน composer.json หรือไม่ และเนื้อหาคู่มือบางจุดที่ยืนยันจากโค้ดไม่ได้
+
+## 2026-12-18 — ลด token จากการใช้ ask-matt agent
+- **คำขอ**: token ถูกใช้มากกว่าปกติหลังใช้ ask-matt agent จึงขอข้อแนะนำ แล้วสั่งให้ทำทั้ง 3 ข้อ
+- **Flow**: none (ทำในหน้านี้ ไม่ใช้ agent)
+- **การตัดสินใจ**:
+  - A: hook ระดับเครื่องให้ทำในหน้านี้เป็นค่าเริ่มต้น ใช้ workflow-agent เฉพาะเมื่อผู้ใช้ขอหรือเป็นงานใหญ่หลายไฟล์/หลาย session
+  - B: workflow-agent ใช้ `model: sonnet`
+  - C: AGENTS §6 ให้งานเล็กทำ code-review รอบเดียวในหน้านี้ ครอบคลุมทั้ง Standards และ Spec
+- **ผลลัพธ์**:
+  - แก้ `~/.claude/settings.json` และ `~/.claude/agents/workflow-agent.md` ในเครื่อง ไม่อยู่ใน repo
+  - แก้ `AGENTS.md`
+  - ทดสอบว่า hook ยังรันได้ (exit 0)
+  - commit "feat(manual): add an in-app user manual with a navbar button" (และ "docs(agents): work inline by default") ขึ้น main และ uat
+
+## 2026-12-18 — ลบเนื้อหาเรื่องการอนุมัติออกจากคู่มือ
+- **คำขอ**: ลบขั้นตอนที่เกี่ยวกับการอนุมัติออกจากคู่มือทั้งหมด เพราะยังไม่มี flow อนุมัติ
+- **Flow**: none (ทำในหน้านี้ ไม่ใช้ agent)
+- **การตัดสินใจ**:
+  - ลบหัวข้อ "การอนุมัติเอกสาร" ออกจาก `admin.md`
+  - ตารางสถานะใน `budget-list.md` เหลือ "ปกติ (ไม่มีป้าย)" กับ "ยกเลิก"
+  - ใน `budget-list-edit.md` และ `faq.md` เปลี่ยนคำว่า "รออนุมัติ/อนุมัติแล้ว" เป็น "ยังไม่ถูกยกเลิก"
+  - ลบคำว่า approve ออกจาก comment ใน `config/manual.php`
+- **ผลลัพธ์**:
+  - ค้นคำว่า "อนุมัติ" และ "approve" ใน `resources/manual` และ config ไม่เหลือแล้ว
+  - UserManualTest ผ่าน 9/9
+  - commit "feat(manual): add an in-app user manual with a navbar button" (และ "docs(agents): work inline by default") ขึ้น main และ uat
+
+## 2026-12-18 — หน้าคู่มือแสดงเฉพาะคู่มือแบบเต็มจอ
+- **คำขอ**: หน้าคู่มือแสดงเฉพาะคู่มือ ไม่มี sidebar/navbar และเต็มหน้าจอ
+- **Flow**: none (ทำในหน้านี้ ไม่ใช้ agent)
+- **การตัดสินใจ**:
+  - สร้าง layout แยก `layouts/manual.blade.php` ไม่มี navbar, sidebar, session timer และ bootstrap JS
+  - ยังใช้ธีมเดียวกับระบบ (localStorage `app-theme`) และยังมีปุ่มกลับขึ้นด้านบน
+  - ลดระยะ sticky/anchor ที่เคยเผื่อไว้ให้ navbar
+  - ลบ print rule ที่อ้างถึง navbar
+  - bump `manual.css/js` เป็น `_02`
+  - เพิ่มเทสต์ว่าหน้า `/manual` ไม่มี navbar/sidebar
+- **ผลลัพธ์**:
+  - `php artisan test` ได้ 173 ผ่าน และ 5 ไม่ผ่าน ทั้ง 5 ข้อไม่ผ่านอยู่ก่อนแล้ว
+  - ตรวจด้วยภาพหน้าจอ Edge ที่ 1500px
+  - commit "feat(manual): add an in-app user manual with a navbar button" (และ "docs(agents): work inline by default") ขึ้น main และ uat
+
+## 2026-12-18 — ถามว่าตอนนี้ prompt ใช้แค่ ask-matt อย่างเดียวหรือไม่
+- **คำขอ**: ยืนยันวิธีใช้งานหลังปรับ hook
+- **Flow**: none (ตอบในหน้านี้)
+- **การตัดสินใจ**: -
+- **ผลลัพธ์**:
+  - อธิบายว่า ask-matt เป็นตัวเลือก flow และยังเรียกสกิลอื่นตามงาน
+  - hook ทำงานให้อัตโนมัติทุก prompt
+  - ใช้ agent เมื่อสั่งเท่านั้น

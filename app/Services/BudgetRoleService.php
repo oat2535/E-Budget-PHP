@@ -395,6 +395,21 @@ class BudgetRoleService
         return $isAdmin;
     }
 
+    /**
+     * Admin powers for the signed-in user (approve, Freeze, active budget year, all branches).
+     * The one place that answers "is this request's user an admin?", shared by the layout
+     * composer ($is_privileged_user) and the user manual. The view-only check is kept from the
+     * original composer as a guard; isViewOnlyUser() is false for privileged accounts today.
+     */
+    public static function isPrivilegedUser(?Request $request): bool
+    {
+        if (! $request || ! $request->user()) {
+            return false;
+        }
+
+        return self::isPrivilegedUserAccount($request->user(), $request) && ! self::isViewOnlyUser($request);
+    }
+
     public static function isExecutiveViewOnlyUser(?Request $request): bool
     {
         if (! $request || ! $request->user()) {

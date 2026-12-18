@@ -5,6 +5,7 @@ use App\Http\Controllers\BudgetCreateController;
 use App\Http\Controllers\BudgetDocumentApiController;
 use App\Http\Controllers\BudgetListController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ManualController;
 use App\Http\Controllers\SummaryBreakdownController;
 use App\Http\Controllers\SummaryController;
 use App\Services\BudgetBreakdownService;
@@ -26,6 +27,9 @@ Route::middleware('auth')->group(function () {
     // Budget List
     Route::get('/', [BudgetListController::class, 'index'])->name('budget_list');
     Route::get('/budget_list', [BudgetListController::class, 'index']);
+
+    // User manual: readable while the system is frozen, so it stays outside not_frozen.
+    Route::get('/manual', [ManualController::class, 'index'])->name('user_manual');
 
     // Budget Create & Mutation routes (protected by not_frozen middleware)
     Route::middleware('not_frozen')->group(function () {
