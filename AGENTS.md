@@ -29,7 +29,23 @@
   - ใช้ `BudgetService::getGeneralLedgersJson(null, null, 'ค่าเสื่อม')` เสมอ ห้ามส่ง `'ค่าเสื่อม'` เป็น parameter ตัวที่สอง (`$nameStartswith`) เป็นอันขาด
 
 ## 6. Skill Routing (Ask Matt)
-- **On every new request**, before starting work, read `.claude/skills/ask-matt/SKILL.md` (and `PHASE-BOUNDARIES.md` beside it when deciding between continue / clear / compact / handoff) and pick the flow or skill that fits the situation: bug → `diagnosing-bugs`, new feature/idea → `grill-with-docs` → `to-spec` / `implement` → `tdd` → `code-review`, codebase upkeep → `improve-codebase-architecture`, etc.
+- The engineering skills (`ask-matt` and every skill it routes to) and the `workflow-agent` subagent are installed **machine-wide** in `~/.claude/skills/<name>/` and `~/.claude/agents/`. This repo keeps no copy of them.
+- **On every new request**, before starting work, read `~/.claude/skills/ask-matt/SKILL.md` (and `PHASE-BOUNDARIES.md` beside it when deciding between continue / clear / compact / handoff) and pick the flow or skill that fits the situation: bug → `diagnosing-bugs`, new feature/idea → `grill-with-docs` → `to-spec` / `implement` → `tdd` → `code-review`, codebase upkeep → `improve-codebase-architecture`, etc.
 - State the chosen flow/skill in one short line at the start of the reply (e.g. `Flow: diagnosing-bugs`). If nothing fits (a quick question, a one-line fix), say `Flow: none` and proceed directly.
-- The skills ask-matt routes to live in `.agents/skills/<name>/SKILL.md`. Read that file before following, summarising, or skipping a step of the skill. Where Claude Code has a built-in skill with the same name (e.g. `code-review`), use the `.agents/skills` version when following an ask-matt flow.
+- Read a skill's `~/.claude/skills/<name>/SKILL.md` before following, summarising, or skipping a step of it.
+- Append one entry per request to `docs/ask-matt-workflow-log.md` (date, request, flow, decisions, result + commit hash).
 - Sections 1–5 of this file always take precedence over a skill's workflow (e.g. commit directly to `main` rather than opening PRs/tickets on a tracker, the GL filtering rule, never altering production tables).
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/<feature>/` in this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` plus `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.

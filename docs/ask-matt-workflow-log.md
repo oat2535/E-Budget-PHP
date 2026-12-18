@@ -79,3 +79,17 @@
   - ไม่ commit `app/Models/GlActualTemplate.php` (ต่างแค่ line ending)
   - ไม่แตะ Production
 - **ผลลัพธ์**: commit "feat(ui): searchable pickers for every dropdown" (main, uat) ดู hash ได้จาก `git log`
+
+## 2026-12-18 — ตั้งค่า repo สำหรับสกิล ask-matt ที่ติดตั้งระดับเครื่อง
+- **คำขอ**: ติดตั้ง `/setup-matt-pocock-skills` และถามว่าโปรเจกต์ต้องทำอะไรเพิ่ม หลังติดตั้ง ask-matt ระดับเครื่อง (`~/.claude/skills`, `~/.claude/agents/workflow-agent.md` และ hook `UserPromptSubmit`)
+- **Flow**: setup-matt-pocock-skills (ทำในหน้านี้ ไม่ใช้ agent)
+- **การตัดสินใจ**:
+  - issue tracker ใช้ Local markdown (`.scratch/<feature>/`) เพราะไม่มี gh CLI และ AGENTS §1 ให้ commit เข้า main โดยตรง
+  - ใช้ triage label มาตรฐาน
+  - domain docs เป็น single-context (`GLOSSARY.md` และ `docs/adr/`) ตาม template รุ่นระดับเครื่อง
+  - ลบสกิลชุดเก่าใน repo (`.agents/skills/`, `.claude/skills/ask-matt/`) แล้วใช้รุ่นระดับเครื่องเป็นแหล่งเดียว พร้อมแก้ AGENTS §6
+  - แก้ hook ระดับเครื่องให้นับ `AGENTS.md` ที่มีหัวข้อ Agent skills ด้วย
+- **ผลลัพธ์**:
+  - สร้าง `docs/agents/{issue-tracker,triage-labels,domain}.md`
+  - เพิ่มหัวข้อ `## Agent skills` ใน AGENTS.md
+  - commit "chore(agents): use the machine-wide ask-matt skills" ขึ้น main และ uat
