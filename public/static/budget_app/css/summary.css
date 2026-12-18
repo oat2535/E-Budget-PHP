@@ -378,6 +378,39 @@ body.theme-dark {
     }
 }
 
+/* --- Filter card: right-hand column (Overview notes, then the enter-fullscreen button) ---
+   The small button sits at the right end, centred on the select line. A long note
+   takes its own line and the button drops below it. */
+.summary-filter-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0.5rem 0.75rem;
+}
+
+.summary-filter-aside-note {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+/* No notes yet: drop the empty box so the button keeps the line. !important beats Bootstrap's .d-flex. */
+.summary-filter-aside-note:empty {
+    display: none !important;
+}
+
+/* Note badges wrap inside the column instead of running under the button. */
+.summary-filter-aside-note .badge {
+    white-space: normal;
+    text-align: start;
+}
+
+/* btn-sm (30px) is shorter than the selects (35px): lift it half the gap so it is centred on their line. */
+.summary-fs-enter {
+    margin-bottom: 0.15625rem;
+    white-space: nowrap;
+}
+
 /* --- Fullscreen report (#summary-report, toggled by js/fullscreen_panel.js) --- */
 .summary-fs-bar {
     display: none;

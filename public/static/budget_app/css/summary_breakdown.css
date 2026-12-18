@@ -27,11 +27,6 @@ body.theme-dark {
     --bd-money: #60a5fa;
 }
 
-.bd-legend {
-    color: var(--sm-muted);
-    font-size: 0.8rem;
-}
-
 .bd-kpi .summary-card-value {
     font-size: 1.35rem;
 }

@@ -99,3 +99,40 @@
 - **Flow**: none (ทำในหน้านี้)
 - **การตัดสินใจ**: เนื้อหาเหมือน HEAD ทุกตัวอักษร (blob `229fb21` ตรงกัน) ต่างกันแค่ไฟล์ในเครื่องเป็น LF ขณะที่ `core.autocrlf=true` จึงใช้ `git checkout --` เขียนไฟล์ใหม่เป็น CRLF โดยไม่ต้อง commit
 - **ผลลัพธ์**: working tree สะอาด ไม่มี commit ส่วน log นี้ commit แยกเป็น "docs(ask-matt): log the GlActualTemplate line-ending cleanup" ขึ้น main และ uat
+
+## 2026-12-18 — ถามวิธีดูว่า prompt ไหนใช้ workflow-agent
+- **คำขอ**: จะรู้ได้อย่างไรว่าแต่ละ prompt ใช้ agent workflow หรือไม่ และปุ่มดูรายชื่อ agent อยู่ตรงไหน
+- **Flow**: none (ตอบในหน้านี้)
+- **การตัดสินใจ**: -
+- **ผลลัพธ์**: อธิบายจุดสังเกต 3 อย่าง (บรรทัด Workflow Plan, แถว Agent ในแชต, คำสั่ง `/agents`) commit "feat(summary): move the fullscreen button into the filter card" ขึ้น main และ uat
+
+## 2026-12-18 — ย้ายปุ่มเต็มหน้าจอของหน้า Summary มาไว้ใน card ตัวกรอง
+- **คำขอ**: ย้ายปุ่มเต็มหน้าจอมาไว้ใน card เดียวกับตัวเลือกสาขา จัดตำแหน่งให้เห็นง่าย และเลือกสีปุ่ม
+- **Flow**: implement → tdd → code-review
+  - ขั้นวิเคราะห์ทำในหน้านี้
+  - ขั้น implement, tdd และ code-review ส่งให้ **workflow-agent**
+- **การตัดสินใจ** (ทำในหน้านี้):
+  - ปุ่มอยู่ท้ายคอลัมน์ขวาของ card ตัวกรอง ตรงแนวล่างกับ select และอยู่ต่อจาก notes/legend
+  - ใช้ `btn-primary` ขนาดปกติ ซึ่งเป็นสีเดียวกับปุ่มย่อหน้าจอในแถบเต็มจอ
+  - บนมือถือปุ่มเต็มความกว้าง
+  - เอาปุ่มออกจาก header และใช้ partial กลาง `summary_fullscreen_button`
+- **ผลลัพธ์**:
+  - agent แก้ `SummaryBreakdownTest` ให้ fail ก่อนแล้วผ่าน
+  - `php artisan test` ได้ 163 ผ่าน และ 5 ไม่ผ่าน ทั้ง 5 ข้อไม่ผ่านอยู่ก่อนแล้ว
+  - code-review แก้ 4 จุด: `:empty` ที่แพ้ `d-flex`, badge ล้นใต้ปุ่ม, `align-items` และหัวข้อ CSS
+  - ตรวจด้วยภาพหน้าจอ Edge (light/dark ที่ 420–1500px)
+  - commit "feat(summary): move the fullscreen button into the filter card" ขึ้น main และ uat
+
+## 2026-12-18 — ย่อปุ่มเต็มหน้าจอและลบ legend ของหน้า Summary
+- **คำขอ**: ย่อปุ่มเต็มหน้าจอให้เล็กลง ดูเหมาะสมและสวยงาม และลบข้อความ "“–” = ไม่มีรายการในเดือนนั้น · Total = รวม 12 เดือน"
+- **Flow**: none (แก้ไม่กี่บรรทัด ทำในหน้านี้ ไม่ใช้ agent)
+- **การตัดสินใจ**:
+  - ใช้ `btn-sm` และ `shadow-sm` ขนาดเท่าปุ่มย่อหน้าจอในแถบเต็มจอ
+  - ยกปุ่มขึ้น 2.5px ให้อยู่กลางแนวของ select ซึ่งวัดจริงได้ select 35px และปุ่ม 30px
+  - เลิกขยายปุ่มเต็มความกว้างบนมือถือ
+  - ลบ legend ออกจากหน้า breakdown ทั้ง 4 หน้า และลบ CSS `.bd-legend` ที่ไม่มีที่ใช้แล้ว
+  - bump `summary.css` เป็น `_04` และ `summary_breakdown.css` เป็น `20261218_01`
+- **ผลลัพธ์**:
+  - ตรวจด้วยภาพหน้าจอ Edge ที่ 1500px
+  - `php artisan test` ได้ผลเท่าเดิม
+  - commit "feat(summary): move the fullscreen button into the filter card" ขึ้น main และ uat

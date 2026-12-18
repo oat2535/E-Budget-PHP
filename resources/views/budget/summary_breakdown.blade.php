@@ -5,8 +5,8 @@
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261218_02" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_breakdown.css') }}?v=20261217_03" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261218_04" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_breakdown.css') }}?v=20261218_01" />
 @endsection
 
 @section('content')
@@ -41,8 +41,10 @@
         <div class="card-body py-3">
             <div class="row g-3 align-items-end">
                 @include('budget.partials.summary_filter_fields')
-                <div class="col-12 col-md-3 col-lg-5 text-md-end">
-                    <span class="bd-legend">“–” = ไม่มีรายการในเดือนนั้น · Total = รวม 12 เดือน</span>
+                <div class="col-12 col-md-3 col-lg-5">
+                    <div class="summary-filter-aside">
+                        @include('budget.partials.summary_fullscreen_button')
+                    </div>
                 </div>
             </div>
         </div>

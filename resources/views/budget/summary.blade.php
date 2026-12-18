@@ -5,7 +5,7 @@
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261218_02" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261218_04" />
 @endsection
 
 @section('content')
@@ -44,7 +44,10 @@
             <div class="row g-3 align-items-end">
                 @include('budget.partials.summary_filter_fields')
                 <div class="col-12 col-md-3 col-lg-5">
-                    <div id="summary-notes" class="d-flex flex-wrap gap-1 justify-content-md-end"></div>
+                    <div class="summary-filter-aside">
+                        <div id="summary-notes" class="summary-filter-aside-note d-flex flex-wrap gap-1 justify-content-md-end"></div>
+                        @include('budget.partials.summary_fullscreen_button')
+                    </div>
                 </div>
             </div>
         </div>

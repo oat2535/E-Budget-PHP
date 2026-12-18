@@ -78,8 +78,13 @@ class SummaryBreakdownTest extends TestCase
             $this->assertSame(1, $count('//*[@id="summary-report"][@data-eb-fullscreen]'), "{$page}: fullscreen panel");
             $this->assertSame(1, $count('//*[@id="summary-report"]//*[@id="summary-body" or @id="bd-sections"]'), "{$page}: report content inside the panel");
 
-            // Enter from the page header, leave from the bar that only shows while fullscreen.
-            $this->assertSame(1, $count('//header//button[@data-eb-fullscreen-toggle="summary-report"]'), "{$page}: enter button in the header");
+            // Enter from the filter card (next to the branch select, outside the panel), leave from the bar
+            // that only shows while fullscreen. The page header no longer carries a fullscreen button.
+            $enter = '//*[contains(concat(" ", normalize-space(@class), " "), " summary-filters ")]//button[@data-eb-fullscreen-toggle="summary-report"]';
+            $this->assertSame(1, $count($enter), "{$page}: one enter button in the filter card");
+            $this->assertSame(1, $count($enter.'[contains(concat(" ", normalize-space(@class), " "), " btn-primary ")]'), "{$page}: enter button is btn-primary, like the exit button");
+            $this->assertSame(0, $count('//*[@data-eb-fullscreen-fields]//button[@data-eb-fullscreen-toggle="summary-report"]'), "{$page}: enter button stays put when the filters move into the panel");
+            $this->assertSame(0, $count('//header//button[@data-eb-fullscreen-toggle="summary-report"]'), "{$page}: no enter button in the header");
             $this->assertSame(1, $count('//*[@id="summary-report"]//button[@data-eb-fullscreen-toggle="summary-report"]'), "{$page}: exit button in the panel");
 
             // Branch, cost center and budget year live in one block that is moved into the panel's slot while fullscreen.
