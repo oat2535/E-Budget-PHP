@@ -253,3 +253,15 @@
   - ขยายเทสต์กันซ้ำ
   - `php artisan test` ได้ 174 ผ่าน และ 5 ไม่ผ่าน ทั้ง 5 ข้อไม่ผ่านอยู่ก่อนแล้ว
   - commit "fix(manual): highlight only the picked entry" ขึ้น main และ uat
+
+## 2026-12-18 — ถามว่า Sonnet 5.5 medium เพียงพอหรือไม่
+- **คำขอ**: ถ้าเปลี่ยนไปใช้ Sonnet 5.5 effort medium จะพอสำหรับการใช้งานไหม
+- **Flow**: none (ตอบในหน้านี้)
+- **การตัดสินใจ**: -
+- **ผลลัพธ์**: แนะนำให้ใช้ Sonnet medium เป็นค่าเริ่มต้น แล้วสลับเป็น Opus หรือ high เฉพาะงานยาก commit "docs(ask-matt): log the model and effort setup" ขึ้น main และ uat
+
+## 2026-12-18 — เปลี่ยน effortLevel เป็น medium
+- **คำขอ**: เปลี่ยน effortLevel ใน `~/.claude/settings.json` เป็น medium (ผู้ใช้สลับโมเดลเป็น Sonnet 5.5 ด้วย `/model`)
+- **Flow**: none (ทำในหน้านี้)
+- **การตัดสินใจ**: เปลี่ยนทั้งค่าหลักและค่าของ `claude-sonnet-5` และ `claude-opus-5-5`
+- **ผลลัพธ์**: แก้ไฟล์ในเครื่อง ไม่อยู่ใน repo commit "docs(ask-matt): log the model and effort setup" ขึ้น main และ uat log นี้
