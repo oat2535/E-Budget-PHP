@@ -33,6 +33,8 @@
 - **On every new request**, before starting work, read `~/.claude/skills/ask-matt/SKILL.md` (and `PHASE-BOUNDARIES.md` beside it when deciding between continue / clear / compact / handoff) and pick the flow or skill that fits the situation: bug → `diagnosing-bugs`, new feature/idea → `grill-with-docs` → `to-spec` / `implement` → `tdd` → `code-review`, codebase upkeep → `improve-codebase-architecture`, etc.
 - State the chosen flow/skill in one short line at the start of the reply (e.g. `Flow: diagnosing-bugs`). If nothing fits (a quick question, a one-line fix), say `Flow: none` and proceed directly.
 - Read a skill's `~/.claude/skills/<name>/SKILL.md` before following, summarising, or skipping a step of it.
+- Work inline in the main session by default; hand steps to the `workflow-agent` subagent only when the user asks for an agent or the build spans many files or sessions (subagents start cold and re-read the code, which costs many tokens).
+- Code review: for a small change (a few files, no new module), do one inline review pass that covers both axes (Standards + Spec). Run the full two-sub-agent `code-review` only for large features or when the user asks.
 - Append one entry per request to `docs/ask-matt-workflow-log.md` (date, request, flow, decisions, result + commit hash).
 - Sections 1–5 of this file always take precedence over a skill's workflow (e.g. commit directly to `main` rather than opening PRs/tickets on a tracker, the GL filtering rule, never altering production tables).
 
