@@ -93,3 +93,9 @@
   - สร้าง `docs/agents/{issue-tracker,triage-labels,domain}.md`
   - เพิ่มหัวข้อ `## Agent skills` ใน AGENTS.md
   - commit "chore(agents): use the machine-wide ask-matt skills" ขึ้น main และ uat
+
+## 2026-12-18 — ล้างสถานะ M ของ GlActualTemplate.php
+- **คำขอ**: ถามว่าทำไมไม่ commit `app/Models/GlActualTemplate.php` แล้วสั่งให้แก้
+- **Flow**: none (ทำในหน้านี้)
+- **การตัดสินใจ**: เนื้อหาเหมือน HEAD ทุกตัวอักษร (blob `229fb21` ตรงกัน) ต่างกันแค่ไฟล์ในเครื่องเป็น LF ขณะที่ `core.autocrlf=true` จึงใช้ `git checkout --` เขียนไฟล์ใหม่เป็น CRLF โดยไม่ต้อง commit
+- **ผลลัพธ์**: working tree สะอาด ไม่มี commit ส่วน log นี้ commit แยกเป็น "docs(ask-matt): log the GlActualTemplate line-ending cleanup" ขึ้น main และ uat
