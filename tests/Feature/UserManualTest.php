@@ -148,6 +148,9 @@ class UserManualTest extends TestCase
         $this->assertMatchesRegularExpression('/#manual-sections::after\s*\{[^}]*height:\s*calc\(100vh/', $css, 'room after the last section');
         $this->assertStringContainsString("addEventListener('hashchange'", $js, 'jumps mark the picked entry');
         $this->assertStringContainsString('.manual-flash', $css, 'picked heading flashes');
+        // The theme's 82px :target:before offset (for the app navbar) must not grow the picked heading.
+        $this->assertMatchesRegularExpression('/\\.manual-page :target::before\\s*\\{[^}]*display:\\s*none/', $css, 'no theme :target offset in the manual');
+        $this->assertStringContainsString('activeLinks = [headingId ? tocLink(headingId) : tocLink(sectionId)]', $js, 'only the picked entry is highlighted');
     }
 
     public function test_navbar_manual_button_opens_the_section_for_the_current_page_in_a_new_tab(): void

@@ -95,7 +95,8 @@
                 link.classList.remove('active');
                 link.removeAttribute('aria-current');
             });
-            activeLinks = [tocLink(sectionId), headingId ? tocLink(headingId) : null].filter(Boolean);
+            // Only the entry being read: the sub-heading when there is one, otherwise the section.
+            activeLinks = [headingId ? tocLink(headingId) : tocLink(sectionId)].filter(Boolean);
             activeLinks.forEach((link) => link.classList.add('active'));
             const current = activeLinks[activeLinks.length - 1];
             if (!current) return;

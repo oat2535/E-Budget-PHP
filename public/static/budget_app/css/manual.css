@@ -103,6 +103,14 @@ body.theme-flat {
     scroll-margin-top: 1rem;
 }
 
+/* The theme (styles.css) pushes every :target down with an 82px :before to clear the app navbar.
+   The manual has no navbar and uses scroll-margin-top instead; without this the picked heading
+   grows by 82px and its flash covers the paragraph above it. */
+.manual-page :target::before {
+    content: none;
+    display: none;
+}
+
 /* ---------- Table of contents ---------- */
 
 .manual-search .input-group-text svg {
