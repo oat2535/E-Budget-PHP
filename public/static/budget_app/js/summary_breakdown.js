@@ -209,18 +209,21 @@
 
     /**
      * TomSelect re-emits `change` on the original element, so one listener covers both cases.
-     * `searchable: false` drops the search box (a short list such as the years).
+     * Searchable lists get the shared visible search box (EbSelect, js/eb_select.js);
+     * `searchable: false` drops searching entirely (a short list such as the years).
      */
     function enhance(select, { searchable = true } = {}) {
         if (!select || select.tagName !== 'SELECT') return;
         if (window.TomSelect) {
-            new window.TomSelect(select, {
+            const settings = {
                 create: false,
                 maxItems: 1,
-                ...(searchable ? {} : { controlInput: null }),
                 // Keep the server order so "all branches" stays first and the newest year leads
                 sortField: [{ field: '$score' }, { field: '$order' }],
-            });
+            };
+            new window.TomSelect(select, searchable
+                ? window.EbSelect.searchable(settings)
+                : { ...settings, controlInput: null });
         }
         select.addEventListener('change', load);
     }

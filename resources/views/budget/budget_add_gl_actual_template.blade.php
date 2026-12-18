@@ -138,14 +138,14 @@
 
         const branches = JSON.parse(document.getElementById('branches-data').textContent);
         const branchSelectEl = document.getElementById('branch-select');
-        new TomSelect(branchSelectEl, {
+        new TomSelect(branchSelectEl, EbSelect.searchable({
             options: branches.map(b => ({ value: b.code, text: `${b.code} - ${b.name}` })),
             valueField: 'value',
             labelField: 'text',
             searchField: ['text', 'value'],
             create: false,
             placeholder: '-- เลือกสาขา --',
-        });
+        }));
 
         // col 0/1 = code/label (fixed, read-only), col 2-6 = C-E-F-G data
         // entry columns, all manual numbers (no computed/auto columns —

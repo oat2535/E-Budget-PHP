@@ -140,7 +140,7 @@
             });
             return;
         }
-        state.branchSelectInstance = new window.TomSelect(el.branchSelect, {
+        state.branchSelectInstance = new window.TomSelect(el.branchSelect, EbSelect.searchable({
             allowEmptyOption: false,
             create: false,
             maxItems: 1,
@@ -156,7 +156,7 @@
                 this._lastValidBranch = value;
                 loadDashboardData();
             },
-        });
+        }));
         state.branchSelectInstance._lastValidBranch = previousVal;
     }
 
@@ -171,7 +171,7 @@
             });
             return;
         }
-        state.costCenterSelectInstance = new window.TomSelect(el.costCenterSelect, {
+        state.costCenterSelectInstance = new window.TomSelect(el.costCenterSelect, EbSelect.searchable({
             allowEmptyOption: false,
             create: false,
             maxItems: 1,
@@ -183,7 +183,7 @@
                 if (!state.hasLoaded && el.branchLockedInput) return;
                 loadDashboardData();
             },
-        });
+        }));
     }
 
     function initYearDropdown(config) {

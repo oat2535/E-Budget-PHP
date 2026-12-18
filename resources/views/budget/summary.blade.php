@@ -99,5 +99,5 @@
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
 <script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_02"></script>
 <script src="{{ asset('static/budget_app/js/summary_menu.js') }}?v=20261218_01"></script>
-<script src="{{ asset('static/budget_app/js/summary.js') }}?v=20261218_01" data-api-url="{{ route('api_summary_data') }}" data-export-url="{{ route('api_summary_export') }}" id="summary-script"></script>
+<script src="{{ asset('static/budget_app/js/summary.js') }}?v=20261218_02" data-api-url="{{ route('api_summary_data') }}" data-export-url="{{ route('api_summary_export') }}" id="summary-script"></script>
 @endsection

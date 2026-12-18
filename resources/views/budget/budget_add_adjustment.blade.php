@@ -133,92 +133,25 @@
         // Preserves master item order (id ASC) loaded from the database
         const items = JSON.parse(document.getElementById('items-data').textContent);
 
-        // ตำแหน่งเดิม/ใหม่ datalist กรองตามคอลัมน์ "ประเภท" ของแถวตัวเอง:
-        // รองรับการพิมพ์ static text อิสระ และยังคงมี autocomplete จาก item master
+        // ตำแหน่งเดิม/ใหม่ เลือกได้เฉพาะตำแหน่งของประเภท (คอลัมน์ "ประเภท") ในแถวเดียวกัน
+        // shared searchable editor: js/eb_cell_picker.js
         const vetPositions = items.filter(i => i.group === 'VET Manpower');
         const nonVetPositions = items.filter(i => i.group === 'NON VET Manpower');
+        const vetPositionNames = vetPositions.map(i => i.name);
+        const nonVetPositionNames = nonVetPositions.map(i => i.name);
 
-        const createDatalist = (id, itemList) => {
-            let dl = document.getElementById(id);
-            if (!dl) {
-                dl = document.createElement('datalist');
-                dl.id = id;
-                document.body.appendChild(dl);
-            }
-            dl.innerHTML = '';
-            itemList.forEach(item => {
-                const opt = document.createElement('option');
-                opt.value = item.name;
-                dl.appendChild(opt);
-            });
-            return dl;
+        const rowTypeOf = (cell) => {
+            const y = parseInt(cell.getAttribute('data-y'));
+            return (!isNaN(y) && table1) ? String(table1.getValueFromCoords(0, y) || '').trim().toUpperCase() : '';
         };
+        const positionColumnLabel = (cell) => parseInt(cell.getAttribute('data-x')) === 1 ? 'ตำแหน่งเดิม' : 'ตำแหน่งใหม่';
 
-        createDatalist('adj-vet-positions-datalist', vetPositions);
-        createDatalist('adj-non-vet-positions-datalist', nonVetPositions);
-        createDatalist('adj-type-datalist', [{ name: 'VET' }, { name: 'NON VET' }]);
-
-        const adjTypeEditor = {
-            createCell: function(cell) {
-                cell.classList.add('eb-dropdown-cell');
-                return cell;
-            },
-            updateCell: function(cell, value, force) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-                return value;
-            },
-            setValue: function(cell, value) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-            },
-            openEditor: function(cell, el, empty, def) {
-                const rect = cell.getBoundingClientRect();
-                const input = document.createElement('input');
-
-                input.setAttribute('list', 'adj-type-datalist');
-                input.className = 'jexcel_editor eb-dropdown-input';
-                input.style.width = rect.width + 'px';
-                input.style.height = (rect.height - 2) + 'px';
-                input.style.minHeight = (rect.height - 2) + 'px';
-                input.style.boxSizing = 'border-box';
-                input.style.border = 'none';
-                input.style.outline = 'none';
-                input.style.padding = '0 4px';
-                input.style.font = 'inherit';
-
-                const currentValue = cell.innerText || '';
-                input.value = empty ? '' : currentValue;
-
-                cell.classList.add('editor');
-                cell.innerHTML = '';
-                cell.appendChild(input);
-                input.focus();
-
-                try {
-                    if (typeof input.showPicker === 'function') {
-                        input.showPicker();
-                    }
-                } catch (e) {}
-
-                input.onkeydown = function(e) {
-                    if (e.which === 13) {
-                        if (table1 && table1.edition) table1.closeEditor(cell, true);
-                        setTimeout(syncTableRows, 0);
-                    } else if (e.which === 27) {
-                        if (table1 && table1.edition) table1.closeEditor(cell, false);
-                    }
-                };
-
-                input.onblur = function() {
-                    if (table1 && table1.edition) table1.closeEditor(cell, true);
-                };
-            },
-            closeEditor: function(cell, save) {
-                const input = cell.querySelector('input');
-                return (input ? input.value : (cell.innerText || '')).trim();
-            }
-        };
+        const adjTypeEditor = EbCellPicker.editor({
+            table: () => table1,
+            options: ['VET', 'NON VET'],
+            label: 'ประเภท',
+            afterCommit: () => syncTableRows(),
+        });
 
         let lastVetAllowanceAlertTime = 0;
         function showVetAllowanceAlert() {
@@ -237,112 +170,28 @@
             }
         }
 
-        const adjPositionEditor = {
-            createCell: function(cell) {
-                cell.classList.add('eb-dropdown-cell');
-                return cell;
+        const adjPositionEditor = EbCellPicker.editor({
+            table: () => table1,
+            options: (cell) => rowTypeOf(cell) === 'VET' ? vetPositionNames : nonVetPositionNames,
+            label: 'ตำแหน่ง',
+            strict: true,
+            rejectMessage: (typed, cell) => `ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือก${positionColumnLabel(cell)}จากรายการ Dropdown เท่านั้น ("${typed}" ไม่มีอยู่ในรายการของประเภท ${rowTypeOf(cell)})`,
+            beforeOpen: (cell) => {
+                const rowType = rowTypeOf(cell);
+                if (rowType === 'VET' || rowType === 'NON VET') return true;
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'แจ้งเตือน',
+                    text: 'กรุณาเลือกประเภท (VET หรือ NON VET) ในคอลัมน์ "ประเภท" ก่อนครับ',
+                    timer: 3000,
+                    showConfirmButton: false,
+                    toast: true,
+                    position: 'top-end'
+                });
+                return false;
             },
-            updateCell: function(cell, value, force) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-                return value;
-            },
-            setValue: function(cell, value) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-            },
-            openEditor: function(cell, el, empty, def) {
-                const y = parseInt(cell.getAttribute('data-y'));
-                const rowType = (!isNaN(y) && table1) ? (table1.getValueFromCoords(0, y) || '').trim().toUpperCase() : '';
-
-                if (rowType !== 'VET' && rowType !== 'NON VET') {
-                    if (table1 && table1.edition) {
-                        setTimeout(function() {
-                            if (table1 && table1.edition) table1.closeEditor(cell, false);
-                        }, 0);
-                    }
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'แจ้งเตือน',
-                        text: 'กรุณาเลือกประเภท (VET หรือ NON VET) ในคอลัมน์ "ประเภท" ก่อนครับ',
-                        timer: 3000,
-                        showConfirmButton: false,
-                        toast: true,
-                        position: 'top-end'
-                    });
-                    return;
-                }
-
-                const rect = cell.getBoundingClientRect();
-                const input = document.createElement('input');
-
-                let listId = rowType === 'VET' ? 'adj-vet-positions-datalist' : 'adj-non-vet-positions-datalist';
-
-                input.setAttribute('list', listId);
-                input.className = 'jexcel_editor eb-dropdown-input';
-                input.style.width = rect.width + 'px';
-                input.style.height = (rect.height - 2) + 'px';
-                input.style.minHeight = (rect.height - 2) + 'px';
-                input.style.boxSizing = 'border-box';
-                input.style.border = 'none';
-                input.style.outline = 'none';
-                input.style.padding = '0 4px';
-                input.style.font = 'inherit';
-
-                const currentValue = cell.innerText || '';
-                input.value = empty ? '' : currentValue;
-
-                cell.classList.add('editor');
-                cell.innerHTML = '';
-                cell.appendChild(input);
-                input.focus();
-
-                try {
-                    if (typeof input.showPicker === 'function') {
-                        input.showPicker();
-                    }
-                } catch (e) {}
-
-                input.onkeydown = function(e) {
-                    if (e.which === 13) {
-                        if (table1 && table1.edition) table1.closeEditor(cell, true);
-                        setTimeout(syncTableRows, 0);
-                    } else if (e.which === 27) {
-                        if (table1 && table1.edition) table1.closeEditor(cell, false);
-                    }
-                };
-
-                input.onblur = function() {
-                    if (table1 && table1.edition) table1.closeEditor(cell, true);
-                };
-            },
-            closeEditor: function(cell, save) {
-                const input = cell.querySelector('input');
-                const val = input ? input.value.trim() : (cell.innerText || '').trim();
-                const y = parseInt(cell.getAttribute('data-y'));
-                const x = parseInt(cell.getAttribute('data-x'));
-                const rowType = (!isNaN(y) && table1) ? (table1.getValueFromCoords(0, y) || '').trim().toUpperCase() : '';
-
-                if (rowType !== 'VET' && rowType !== 'NON VET') {
-                    return '';
-                }
-                const allowedList = rowType === 'VET' ? vetPositions : nonVetPositions;
-                if (val !== '' && !allowedList.some(i => i.name === val)) {
-                    const label = x === 1 ? 'ตำแหน่งเดิม' : 'ตำแหน่งใหม่';
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'แจ้งเตือน',
-                        text: `ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือก${label}จากรายการ Dropdown เท่านั้น ("${val}" ไม่มีอยู่ในรายการของประเภท ${rowType})`,
-                        timer: 3000,
-                        showConfirmButton: false,
-                        toast: true,
-                        position: 'top-end'
-                    });
-                    return '';
-                }
-                return val;
-            }
-        };
+            afterCommit: () => syncTableRows(),
+        });
 
         // Helper functions
         const getSalary = (name) => {
@@ -359,14 +208,14 @@
         // onto every row on save (not a per-row jspreadsheet column).
         const costCenters = JSON.parse(document.getElementById('cost-centers-data').textContent);
         const costCenterSelect = document.getElementById('cost-center-select');
-        new TomSelect(costCenterSelect, {
+        new TomSelect(costCenterSelect, EbSelect.searchable({
             options: costCenters.map(cc => ({ value: cc.cost_center_name, text: `${cc.cost_center_code}: ${cc.cost_center_name}` })),
             valueField: 'value',
             labelField: 'text',
             searchField: ['text', 'value'],
             create: false,
             placeholder: '-- เลือก Cost Center --',
-        });
+        }));
 
         // Branch select: only present when the user belongs to more than
         // one branch (see get_branch_selection_context in views.py) —
@@ -374,14 +223,14 @@
         const branchSelectEl = document.getElementById('branch-select');
         if (branchSelectEl) {
             const branchOptions = JSON.parse(document.getElementById('branch-options-data').textContent);
-            new TomSelect(branchSelectEl, {
+            new TomSelect(branchSelectEl, EbSelect.searchable({
                 options: branchOptions.map(b => ({ value: b.code, text: `${b.code} - ${b.name}` })),
                 valueField: 'value',
                 labelField: 'text',
                 searchField: ['text', 'value'],
                 create: false,
                 placeholder: '-- เลือกสาขา --',
-            });
+            }));
         }
 
         // Carry-forward budget: every month's cost is the running headcount total
@@ -865,21 +714,8 @@
                 const sheet = (el && el.jexcel) || table1;
                 if (!sheet || typeof sheet.getCellFromCoords !== 'function') return;
                 if ((x1 === 0 || x1 === 1 || x1 === 3) && x1 === x2 && y1 === y2) {
-                    if (x1 === 1 || x1 === 3) {
-                        const rowType = (sheet.getValueFromCoords(0, y1) || '').trim().toUpperCase();
-                        if (rowType !== 'VET' && rowType !== 'NON VET') {
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'แจ้งเตือน',
-                                text: 'กรุณาเลือกประเภท (VET หรือ NON VET) ในคอลัมน์ "ประเภท" ก่อนครับ',
-                                timer: 3000,
-                                showConfirmButton: false,
-                                toast: true,
-                                position: 'top-end'
-                            });
-                            return;
-                        }
-                    }
+                    // A position cell on a row without ประเภท is refused (with its
+                    // warning) by adjPositionEditor's beforeOpen.
                     const cell = sheet.getCellFromCoords(x1, y1);
                     if (cell && !sheet.edition) {
                         sheet.openEditor(cell, false);

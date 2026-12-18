@@ -85,6 +85,70 @@ class FrontendContractsTest extends TestCase
         $response->assertSee('save-budget-btn');
     }
 
+    public function test_every_page_loads_the_shared_searchable_pickers(): void
+    {
+        $response = $this->actingAs($this->getTestUser())->get('/add');
+        $response->assertStatus(200);
+
+        // Loaded once by the layout, before the page scripts that use them.
+        $html = $response->getContent();
+        foreach (['css/eb_pickers.css', 'js/eb_select.js', 'js/eb_cell_picker.js'] as $asset) {
+            $this->assertStringContainsString($asset, $html);
+        }
+        $this->assertLessThan(strpos($html, 'EbCellPicker.editor('), strpos($html, 'js/eb_cell_picker.js'));
+    }
+
+    public function test_dropdown_cells_use_the_shared_picker_instead_of_a_datalist(): void
+    {
+        // A datalist input opened pre-filled with the cell's value, so the browser
+        // filtered the list down to that one value and users had to delete it first.
+        $sources = glob(resource_path('views/budget/*.blade.php'));
+        $sources[] = public_path('static/budget_app/js/budget_list.js');
+
+        foreach ($sources as $path) {
+            $code = file_get_contents($path);
+            $name = basename($path);
+            $this->assertStringNotContainsString("setAttribute('list'", $code, "{$name} still opens a datalist editor");
+            $this->assertStringNotContainsString("createElement('datalist')", $code, "{$name} still builds a datalist");
+            $this->assertDoesNotMatchRegularExpression("/type:\\s*'dropdown'[^}]*autocomplete:\\s*true/", $code, "{$name} still uses the jspreadsheet autocomplete dropdown");
+        }
+    }
+
+    public function test_branch_and_cost_center_selects_show_a_search_box(): void
+    {
+        $sources = array_merge(
+            glob(resource_path('views/budget/budget_add*.blade.php')),
+            [
+                public_path('static/budget_app/js/budget_list.js'),
+                public_path('static/budget_app/js/dashboard.js'),
+            ]
+        );
+
+        foreach ($sources as $path) {
+            $code = file_get_contents($path);
+            preg_match_all('/new (?:window\.)?TomSelect\(([^,]+), (\S+)/', $code, $calls, PREG_SET_ORDER);
+            foreach ($calls as [, $target, $settings]) {
+                if (str_contains($target, 'yearSelect')) {
+                    continue; // a handful of years: no search box on purpose
+                }
+                $this->assertSame('EbSelect.searchable({', $settings, basename($path) . " TomSelect({$target}) has no search box");
+            }
+        }
+
+        // Summary pages build their selects through one enhance() helper.
+        foreach (['summary.js', 'summary_breakdown.js'] as $file) {
+            $this->assertStringContainsString(
+                'window.EbSelect.searchable(settings)',
+                file_get_contents(public_path("static/budget_app/js/{$file}")),
+                "{$file} enhance() has no search box"
+            );
+        }
+
+        $searchable = file_get_contents(public_path('static/budget_app/js/eb_select.js'));
+        $this->assertStringContainsString("'dropdown_input'", $searchable);
+        $this->assertStringContainsString('พิมพ์เพื่อค้นหา', $searchable);
+    }
+
     public function test_layouts_app_contains_inactivity_warning_and_test_helpers(): void
     {
         $html = file_get_contents(resource_path('views/layouts/app.blade.php'));

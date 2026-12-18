@@ -20,8 +20,9 @@
         @yield('vendor_css')
         <link href="{{ asset('static/budget_app/css/styles.css') }}?v=20261120_03" rel="stylesheet" />
         <link href="{{ asset('static/budget_app/css/theme-override.css') }}?v=20261120_01" rel="stylesheet" />
-        <link href="{{ asset('static/budget_app/css/polish.css') }}?v=20261217_02" rel="stylesheet" />
+        <link href="{{ asset('static/budget_app/css/polish.css') }}?v=20261218_01" rel="stylesheet" />
         @yield('extra_css')
+        <link href="{{ asset('static/budget_app/css/eb_pickers.css') }}?v=20261218_01" rel="stylesheet" />
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('static/budget_app/assets/img/favicon-32.png') }}?v=20261217_01" />
         <link rel="icon" type="image/svg+xml" href="{{ asset('static/budget_app/assets/img/favicon.svg') }}?v=20261217_01" />
         <link rel="apple-touch-icon" href="{{ asset('static/budget_app/assets/img/apple-touch-icon.png') }}?v=20261217_01" />
@@ -265,6 +266,9 @@
         </div>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
         <script src="{{ asset('static/budget_app/js/scripts.js') }}?v=20261120_01"></script>
+        {{-- Searchable pickers shared by every page: Tom Select settings + jspreadsheet cell editor. --}}
+        <script src="{{ asset('static/budget_app/js/eb_select.js') }}?v=20261218_02"></script>
+        <script src="{{ asset('static/budget_app/js/eb_cell_picker.js') }}?v=20261218_01"></script>
         <script>
             document.addEventListener("DOMContentLoaded", () => {
                 const themeIcon = document.getElementById('themeToggleIcon');

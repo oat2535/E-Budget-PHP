@@ -222,15 +222,6 @@ table,
     cursor: default !important;
 }
 
-.eb-dropdown-input::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.6;
-}
-
-.eb-dropdown-input::-webkit-calendar-picker-indicator:hover {
-    opacity: 1;
-}
-
 /* --- Sticky Card Header on Add Budget pages ---
    Sticks directly below the fixed topnav (.topnav height: 3.625rem / 58px)
    so the Back, Add Row, and Save buttons remain accessible no matter how many

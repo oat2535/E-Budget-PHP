@@ -201,5 +201,5 @@
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
 <script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_02"></script>
-<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261218_03"></script>
+<script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261218_04"></script>
 @endsection

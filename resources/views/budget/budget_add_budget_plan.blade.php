@@ -162,10 +162,16 @@
         // GL dropdown: shows gl_name, but the value actually stamped onto
         // each row is gl_code — same reasoning/pattern as budget_add_gl_entry.html.
         const generalLedgers = JSON.parse(document.getElementById('gl-data').textContent);
-        // Sorted once here (not inside the dropdown's per-click rebuild,
-        // which jspreadsheet/jSuites always re-sorts internally regardless —
-        // pre-sorting lets that repeated internal sort do less work).
+        // Sorted once here, in Thai order, for the GL picker below.
         const glNames = generalLedgers.map(g => g.gl_name).sort((a, b) => a.localeCompare(b, 'th'));
+        // One searchable GL editor shared by all 3 sections; it finds its own
+        // sheet from the cell (shared editor: js/eb_cell_picker.js).
+        const glEditor = EbCellPicker.editor({
+            options: glNames,
+            label: 'GL',
+            strict: true,
+            rejectMessage: 'กรุณาเลือกรายการ GL จาก Master ที่กำหนดเท่านั้น',
+        });
         const getGlCode = (name) => {
             const match = generalLedgers.find(g => g.gl_name === name);
             return match ? match.gl_code : null;
@@ -175,14 +181,14 @@
         // onto every row (across all 3 tables) on save.
         const costCenters = JSON.parse(document.getElementById('cost-centers-data').textContent);
         const costCenterSelect = document.getElementById('cost-center-select');
-        new TomSelect(costCenterSelect, {
+        new TomSelect(costCenterSelect, EbSelect.searchable({
             options: costCenters.map(cc => ({ value: cc.cost_center_name, text: `${cc.cost_center_code}: ${cc.cost_center_name}` })),
             valueField: 'value',
             labelField: 'text',
             searchField: ['text', 'value'],
             create: false,
             placeholder: '-- เลือก Cost Center --',
-        });
+        }));
 
         // Branch select: only present when the user belongs to more than
         // one branch (see get_branch_selection_context in views.py) —
@@ -190,14 +196,14 @@
         const branchSelectEl = document.getElementById('branch-select');
         if (branchSelectEl) {
             const branchOptions = JSON.parse(document.getElementById('branch-options-data').textContent);
-            new TomSelect(branchSelectEl, {
+            new TomSelect(branchSelectEl, EbSelect.searchable({
                 options: branchOptions.map(b => ({ value: b.code, text: `${b.code} - ${b.name}` })),
                 valueField: 'value',
                 labelField: 'text',
                 searchField: ['text', 'value'],
                 create: false,
                 placeholder: '-- เลือกสาขา --',
-            });
+            }));
         }
 
         const monthKeys = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
@@ -215,7 +221,7 @@
         // differs, matching the source sheet's own per-section "3. ..." header.
         const buildColumns = (section3Title) => {
             const columns = [
-                { type: 'dropdown', align: 'left', title: '1. การลงงบ', width: 220, source: glNames, autocomplete: true },
+                { type: 'text', align: 'left', title: '1. การลงงบ', width: 220, editor: glEditor },
                 { type: 'text', align: 'left', title: '#', width: 90 },
                 { type: 'text', align: 'left', title: section3Title, width: 260 },
             ];

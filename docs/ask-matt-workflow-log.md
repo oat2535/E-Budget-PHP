@@ -1,0 +1,81 @@
+# Ask-Matt Workflow Log
+
+บันทึกทุกคำขอที่ผ่าน `/ask-matt` เพื่อดูย้อนหลังว่าแต่ละงานใช้ flow/skill อะไร ตัดสินใจอะไร และได้ผลอย่างไร
+เพิ่มรายการใหม่ไว้ล่างสุด ดูขั้นตอนเลือก flow ได้ที่ `.claude/skills/ask-matt/SKILL.md` และ `AGENTS.md` §6
+
+แต่ละรายการมี:
+- **คำขอ**: สรุปสั้นๆ
+- **Flow**: flow/skill ที่เลือก
+- **การตัดสินใจ**: สิ่งที่ผู้ใช้เลือกหรือยืนยัน
+- **ผลลัพธ์**: commit hash หรือสถานะ
+
+---
+
+## 2026-12-18 — Dashboard fullscreen พร้อมตัวกรอง
+- **คำขอ**: ตอนกดเต็มหน้าจอใน Dashboard ให้มีตัวกรองสาขา, Cost Center และ Budget Year ด้วย และย้ายตัวกรองไปไว้ที่แถวหัวของโหมดเต็มจอ
+- **Flow**: implement → tdd → code-review
+- **การตัดสินใจ**: วางตัวกรองในแถวหัวของโหมดเต็มจอ
+- **ผลลัพธ์**: `c1f1859` (main, uat)
+
+## 2026-12-18 — Summary: ปุ่มเต็มหน้าจอ + ตัวกรอง Budget Year
+- **คำขอ**: เพิ่มปุ่มเต็มหน้าจอทั้ง 5 หน้า Summary โดยมีตัวกรองสาขาและ Cost Center ในโหมดเต็มจอ และเพิ่มตัวกรอง Budget Year หน้า OVERVIEW เทียบกับปีก่อนหน้า (-1) ส่วนหน้าย่อยแสดงปีที่เลือก
+- **Flow**: grill-with-docs → implement → tdd → code-review
+- **การตัดสินใจ**: ขยายทั้งรายงานเป็นเต็มจอ, ใช้โมดูล fullscreen ร่วมกัน, ปีที่แสดงในตัวเลือกคือ "ปีงบที่สร้าง"
+- **ผลลัพธ์**: `b3df0f0` (main, uat)
+
+## 2026-12-18 — ปุ่มเมนู Summary ในแถบเต็มหน้าจอ
+- **คำขอ**: ให้ปุ่ม OVERVIEW / VET / NON VET / FIX ASSET / EXPENSE อยู่ในแถบเต็มหน้าจอบรรทัดเดียวกัน
+- **Flow**: implement → tdd → code-review
+- **การตัดสินใจ**: ใช้ปุ่มเมนูแทนชื่อหน้า และเมื่อเปลี่ยนหน้าให้เปิดเต็มหน้าจอต่อ
+- **ผลลัพธ์**: `fb349d9` (main, uat)
+
+## 2026-12-18 — Commit ขึ้น GitHub
+- **คำขอ**: commit และ push งานปุ่มเมนู Summary ในโหมดเต็มหน้าจอ
+- **Flow**: none (ทำตาม AGENTS §1: push `main` แล้ว sync `main:uat`)
+- **การตัดสินใจ**: ไม่ commit `app/Models/GlActualTemplate.php` (ต่างแค่ line ending) และไม่แตะ Production
+- **ผลลัพธ์**: `fb349d9` (main, uat)
+
+## 2026-12-18 — Dropdown พิมพ์ค้นหาได้ทันที + บันทึก workflow
+- **คำขอ**: dropdown ทุกจุดต้องแสดงชัดว่าพิมพ์ค้นหาได้ (ตอนนี้ต้องลบข้อความเดิมก่อนพิมพ์) และให้บันทึก workflow ของ ask-matt ทุกครั้ง
+- **Flow**: grill-with-docs → implement → tdd → code-review
+- **การตัดสินใจ**:
+  - ช่องในตารางใช้ตัวเลือกกลางใหม่ (`eb_cell_picker.js`)
+  - Tom Select เพิ่มช่องค้นหาในรายการ (plugin `dropdown_input`)
+  - บันทึก workflow ลงไฟล์นี้
+- **ระหว่างทำ (ตัดสินใจเพิ่ม)**:
+  - คลิกครั้งเดียวเปิดรายการได้ทุกตาราง ใช้ listener กลางตัวเดียว
+  - กด Enter แล้วเลือกรายการแรกที่ตรงกับคำค้น
+  - แก้บั๊กเดิม `onselection` ในหน้า GL Entry / Revenue
+- **code-review**: แก้ข้อที่พบแล้ว
+  - กดบนรายการแล้วรายการปิดเอง
+  - `closeEditor` ไม่สนใจค่า `save`
+  - toast ซ้ำในหน้า Adjustment
+  - comment free-text ที่ไม่ตรงกับความจริง
+  - dark theme ในโหมดเต็มจอ
+  - contract test ของหน้า Summary
+- **ผลลัพธ์**: ยังไม่ commit
+  - test ผ่าน 163 ข้อ ไม่ผ่าน 5 ข้อ ซึ่งไม่ผ่านอยู่แล้วตั้งแต่ก่อนงานนี้
+  - node unit test ผ่าน 9/9
+  - ตรวจผ่าน Edge headless แล้ว
+
+## 2026-12-18 — Bug: dropdown สาขา / Cost Center ในหน้าแก้ไขเอกสารไม่เปิดและค้าง
+- **คำขอ**: ในหน้าแก้ไขเอกสาร กดช่องรหัสสาขาหรือ Cost Center แล้วตัวเลือกไม่แสดง และช่อง dropdown ค้าง
+- **Flow**: diagnosing-bugs
+- **feedback loop**: Edge headless เปิด popup แก้ไขจริงด้วย payload ของเอกสารจริง (`VET-202612-002`) แล้วกดช่อง ผลแรกเป็น red: `dropdownVisible:false`
+- **สาเหตุ**: regression จาก `EbSelect.searchable`
+  - plugin `dropdown_input` ย้ายโฟกัสไปที่ช่องค้นหาในรายการ แต่รายการอยู่ใน `<body>` (`dropdownParent:'body'`) นอก popup
+  - focus trap ของ Bootstrap modal ดึงโฟกัสกลับ Tom Select จึงปิดรายการทันที
+  - ยืนยันแล้ว: ปิด focus trap หรือถอด plugin ออก รายการเปิดได้ทั้งสองกรณี
+- **แก้**: `EbSelect` ย้ายรายการของ select ที่อยู่ใน popup ไปไว้ใน element ของ popup และคำนวณตำแหน่งเอง
+- **regression test**: repo ยังไม่มีชุดทดสอบที่รันในเบราว์เซอร์ จึงยังไม่มีจุดให้เขียน test ที่จับบั๊กนี้ได้จริง ใช้ loop ของ Edge headless ยืนยันแทน
+- **ผลลัพธ์**: ยังไม่ commit
+  - test ผ่าน 163 ข้อ ไม่ผ่าน 5 ข้อ ซึ่งไม่ผ่านอยู่แล้วตั้งแต่ก่อนงานนี้
+
+## 2026-12-18 — Commit ขึ้น GitHub (dropdown ค้นหาได้ + แก้บั๊ก dropdown ใน popup)
+- **คำขอ**: commit และ push งาน 2 รายการข้างบน
+- **Flow**: none (ทำตาม AGENTS §1: push `main` แล้ว sync `main:uat`)
+- **การตัดสินใจ**:
+  - รวมเป็น commit เดียว เพราะบั๊ก popup เป็น regression ของงานที่ยังไม่ได้ release
+  - ไม่ commit `app/Models/GlActualTemplate.php` (ต่างแค่ line ending)
+  - ไม่แตะ Production
+- **ผลลัพธ์**: commit "feat(ui): searchable pickers for every dropdown" (main, uat) ดู hash ได้จาก `git log`

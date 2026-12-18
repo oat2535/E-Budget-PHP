@@ -129,90 +129,27 @@
             return match ? match.position_allowance : 0;
         };
 
-        // Datalist for NON VET position suggestions: allows free static text while
-        // still presenting autocomplete suggestions from item master.
-        const nonVetDatalist = document.createElement('datalist');
-        nonVetDatalist.id = 'non-vet-position-datalist';
-        itemNames.forEach(name => {
-            const opt = document.createElement('option');
-            opt.value = name;
-            nonVetDatalist.appendChild(opt);
+        // Searchable list from the item master (names that are not listed are
+        // rejected by this page's onchange/save checks; shared editor: js/eb_cell_picker.js).
+        const nonVetEditor = EbCellPicker.editor({
+            table: () => table1,
+            options: itemNames,
+            label: 'ตำแหน่ง',
+            afterCommit: () => syncTableRows(),
         });
-        document.body.appendChild(nonVetDatalist);
-
-        const nonVetEditor = {
-            createCell: function(cell) {
-                cell.classList.add('eb-dropdown-cell');
-                return cell;
-            },
-            updateCell: function(cell, value, force) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-                return value;
-            },
-            setValue: function(cell, value) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-            },
-            openEditor: function(cell, el, empty, def) {
-                const rect = cell.getBoundingClientRect();
-                const input = document.createElement('input');
-                input.setAttribute('list', 'non-vet-position-datalist');
-                input.className = 'jexcel_editor eb-dropdown-input';
-                input.style.width = rect.width + 'px';
-                input.style.height = (rect.height - 2) + 'px';
-                input.style.minHeight = (rect.height - 2) + 'px';
-                input.style.boxSizing = 'border-box';
-                input.style.border = 'none';
-                input.style.outline = 'none';
-                input.style.padding = '0 4px';
-                input.style.font = 'inherit';
-
-                const currentValue = cell.innerText || '';
-                input.value = empty ? '' : currentValue;
-
-                cell.classList.add('editor');
-                cell.innerHTML = '';
-                cell.appendChild(input);
-                input.focus();
-
-                try {
-                    if (typeof input.showPicker === 'function') {
-                        input.showPicker();
-                    }
-                } catch (e) {}
-
-                input.onkeydown = function(e) {
-                    if (e.which === 13) {
-                        if (table1 && table1.edition) table1.closeEditor(cell, true);
-                        setTimeout(syncTableRows, 0);
-                    } else if (e.which === 27) {
-                        if (table1 && table1.edition) table1.closeEditor(cell, false);
-                    }
-                };
-
-                input.onblur = function() {
-                    if (table1 && table1.edition) table1.closeEditor(cell, true);
-                };
-            },
-            closeEditor: function(cell, save) {
-                const input = cell.querySelector('input');
-                return input ? input.value.trim() : (cell.innerText || '').trim();
-            }
-        };
 
         // Cost center select: chosen once for the whole document, stamped
         // onto every row on save (not a per-row jspreadsheet column).
         const costCenters = JSON.parse(document.getElementById('cost-centers-data').textContent);
         const costCenterSelect = document.getElementById('cost-center-select');
-        new TomSelect(costCenterSelect, {
+        new TomSelect(costCenterSelect, EbSelect.searchable({
             options: costCenters.map(cc => ({ value: cc.cost_center_name, text: `${cc.cost_center_code}: ${cc.cost_center_name}` })),
             valueField: 'value',
             labelField: 'text',
             searchField: ['text', 'value'],
             create: false,
             placeholder: '-- เลือก Cost Center --',
-        });
+        }));
 
         // Branch select: only present when the user belongs to more than
         // one branch (see get_branch_selection_context in views.py) —
@@ -220,14 +157,14 @@
         const branchSelectEl = document.getElementById('branch-select');
         if (branchSelectEl) {
             const branchOptions = JSON.parse(document.getElementById('branch-options-data').textContent);
-            new TomSelect(branchSelectEl, {
+            new TomSelect(branchSelectEl, EbSelect.searchable({
                 options: branchOptions.map(b => ({ value: b.code, text: `${b.code} - ${b.name}` })),
                 valueField: 'value',
                 labelField: 'text',
                 searchField: ['text', 'value'],
                 create: false,
                 placeholder: '-- เลือกสาขา --',
-            });
+            }));
         }
 
         // Columns definition

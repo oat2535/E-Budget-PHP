@@ -71,7 +71,7 @@
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
 <script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_02"></script>
 <script src="{{ asset('static/budget_app/js/summary_menu.js') }}?v=20261218_01"></script>
-<script src="{{ asset('static/budget_app/js/summary_breakdown.js') }}?v=20261218_01" id="summary-script"
+<script src="{{ asset('static/budget_app/js/summary_breakdown.js') }}?v=20261218_02" id="summary-script"
     data-api-url="{{ route('api_summary_breakdown_data', $report) }}"
     data-export-url="{{ route('api_summary_breakdown_export', $report) }}"
     data-report="{{ $report_menu }}"></script>

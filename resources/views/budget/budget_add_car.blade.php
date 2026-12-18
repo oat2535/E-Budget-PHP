@@ -137,97 +137,27 @@
             return match ? match.purchase_price : 0;
         };
 
-        // Datalist for car item suggestions: allows free static text while
-        // still presenting autocomplete suggestions from item master.
-        const carDatalist = document.createElement('datalist');
-        carDatalist.id = 'car-item-datalist';
-        itemNames.forEach(name => {
-            const opt = document.createElement('option');
-            opt.value = name;
-            carDatalist.appendChild(opt);
+        // Searchable list from the item master (names that are not listed are
+        // rejected by this page's onchange/save checks; shared editor: js/eb_cell_picker.js).
+        const carEditor = EbCellPicker.editor({
+            table: () => table1,
+            options: itemNames,
+            label: 'รถยนต์',
+            afterCommit: () => syncTableRows(),
         });
-        document.body.appendChild(carDatalist);
-
-        const carEditor = {
-            createCell: function(cell) {
-                cell.classList.add('eb-dropdown-cell');
-                return cell;
-            },
-            updateCell: function(cell, value, force) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-                return value;
-            },
-            setValue: function(cell, value) {
-                cell.classList.add('eb-dropdown-cell');
-                cell.innerText = value || '';
-            },
-            openEditor: function(cell, el, empty, def) {
-                const rect = cell.getBoundingClientRect();
-                const input = document.createElement('input');
-                input.setAttribute('list', 'car-item-datalist');
-                input.className = 'jexcel_editor eb-dropdown-input';
-                input.style.width = rect.width + 'px';
-                input.style.height = (rect.height - 2) + 'px';
-                input.style.minHeight = (rect.height - 2) + 'px';
-                input.style.boxSizing = 'border-box';
-                input.style.border = 'none';
-                input.style.outline = 'none';
-                input.style.padding = '0 4px';
-                input.style.font = 'inherit';
-
-                const y = parseInt(cell.getAttribute('data-y') || 0);
-                const currentValue = (table1 && typeof table1.getValueFromCoords === 'function')
-                    ? (table1.getValueFromCoords(0, y) || '')
-                    : (cell.innerText || '');
-                input.value = empty ? '' : currentValue;
-
-                cell.classList.add('editor');
-                cell.innerHTML = '';
-                cell.appendChild(input);
-                input.focus();
-
-                try {
-                    if (typeof input.showPicker === 'function') {
-                        input.showPicker();
-                    }
-                } catch (e) {}
-
-                input.onkeydown = function(e) {
-                    if (e.which === 13 || e.key === 'Enter') {
-                        if (table1 && table1.edition) table1.closeEditor(cell, true);
-                        setTimeout(syncTableRows, 0);
-                    } else if (e.which === 27 || e.key === 'Escape') {
-                        if (table1 && table1.edition) table1.closeEditor(cell, false);
-                    }
-                };
-
-                input.onchange = function() {
-                    if (table1 && table1.edition) table1.closeEditor(cell, true);
-                };
-
-                input.onblur = function() {
-                    if (table1 && table1.edition) table1.closeEditor(cell, true);
-                };
-            },
-            closeEditor: function(cell, save) {
-                const input = cell.querySelector('input');
-                return input ? input.value.trim() : (cell.innerText || '').trim();
-            }
-        };
 
         // Cost center select: chosen once for the whole document, stamped
         // onto every row on save (not a per-row jspreadsheet column).
         const costCenters = JSON.parse(document.getElementById('cost-centers-data').textContent);
         const costCenterSelect = document.getElementById('cost-center-select');
-        new TomSelect(costCenterSelect, {
+        new TomSelect(costCenterSelect, EbSelect.searchable({
             options: costCenters.map(cc => ({ value: cc.cost_center_name, text: `${cc.cost_center_code}: ${cc.cost_center_name}` })),
             valueField: 'value',
             labelField: 'text',
             searchField: ['text', 'value'],
             create: false,
             placeholder: '-- เลือก Cost Center --',
-        });
+        }));
 
         // Branch select: only present when the user belongs to more than
         // one branch (see get_branch_selection_context in views.py) —
@@ -235,14 +165,14 @@
         const branchSelectEl = document.getElementById('branch-select');
         if (branchSelectEl) {
             const branchOptions = JSON.parse(document.getElementById('branch-options-data').textContent);
-            new TomSelect(branchSelectEl, {
+            new TomSelect(branchSelectEl, EbSelect.searchable({
                 options: branchOptions.map(b => ({ value: b.code, text: `${b.code} - ${b.name}` })),
                 valueField: 'value',
                 labelField: 'text',
                 searchField: ['text', 'value'],
                 create: false,
                 placeholder: '-- เลือกสาขา --',
-            });
+            }));
         }
 
         // Columns definition
@@ -491,16 +421,6 @@
             freezeColumns: 2,
         });
 
-        const sheetContainer = document.getElementById('spreadsheet');
-        if (sheetContainer && !sheetContainer._dropdownClickBound) {
-            sheetContainer._dropdownClickBound = true;
-            sheetContainer.addEventListener('click', function(e) {
-                const cell = e.target.closest('td.eb-dropdown-cell');
-                if (cell && !cell.classList.contains('editor') && table1 && !table1.edition) {
-                    table1.openEditor(cell, false);
-                }
-            });
-        }
 
         // Bind add row button — table1's oninsertrow hook mirrors this into
         // table2, so it isn't done here too (that would double-insert).
