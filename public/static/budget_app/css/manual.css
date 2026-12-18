@@ -61,6 +61,42 @@ body.theme-flat {
     display: none !important;
 }
 
+/* Room after the last section, so a heading near the end (the last FAQ entries) can still
+   scroll to the top of the window when picked from the contents. Without it the page
+   cannot scroll that far and the click looks like it did nothing. */
+#manual-sections::after {
+    content: '';
+    display: block;
+    height: calc(100vh - 6rem);
+}
+
+/* The heading just opened from the contents flashes once (manual.js adds .manual-flash),
+   so the reader sees where they landed. */
+.manual-flash {
+    border-radius: 0.35rem;
+    animation: manual-target-flash 1.8s ease-out;
+}
+
+@keyframes manual-target-flash {
+    0%,
+    35% {
+        background-color: var(--mn-toc-active);
+        box-shadow: 0 0 0 0.4rem var(--mn-toc-active);
+    }
+    100% {
+        background-color: transparent;
+        box-shadow: 0 0 0 0.4rem transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .manual-flash {
+        animation: none;
+        background-color: var(--mn-toc-active);
+        box-shadow: 0 0 0 0.4rem var(--mn-toc-active);
+    }
+}
+
 /* The manual has its own layout (layouts/manual): no navbar, so anchors only keep a small gap. */
 .manual-section,
 .manual-content [id] {
@@ -390,6 +426,10 @@ body.theme-dark .manual-search .form-control::placeholder {
 
 /* ---------- Print (Ctrl+P / Save as PDF): the manual only ---------- */
 @media print {
+    #manual-sections::after {
+        display: none;
+    }
+
     .manual-aside,
     #ebBackToTop,
     .heading-permalink {

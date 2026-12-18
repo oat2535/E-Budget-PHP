@@ -3,7 +3,7 @@
 @section('title', 'คู่มือการใช้งาน - E-Budget')
 
 @section('extra_css')
-<link href="{{ asset('static/budget_app/css/manual.css') }}?v=20261218_02" rel="stylesheet" />
+<link href="{{ asset('static/budget_app/css/manual.css') }}?v=20261218_03" rel="stylesheet" />
 @endsection
 
 @section('content')
@@ -82,5 +82,5 @@
 @endsection
 
 @section('extra_js')
-<script src="{{ asset('static/budget_app/js/manual.js') }}?v=20261218_02" defer></script>
+<script src="{{ asset('static/budget_app/js/manual.js') }}?v=20261218_03" defer></script>
 @endsection

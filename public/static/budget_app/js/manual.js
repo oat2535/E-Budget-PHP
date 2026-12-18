@@ -7,6 +7,8 @@
    - The table of contents highlights the section (and sub-heading) being read
      (IntersectionObserver, no scroll listener).
    - Opening /manual#id (the navbar button) lands on that section.
+   - Picking an entry (any #id change) highlights it in the contents and flashes
+     the heading, so the reader sees where they landed even near the page end.
    ========================================================================== */
 (function () {
     'use strict';
@@ -47,7 +49,8 @@
         });
 
         bindSearch(search, empty, index);
-        bindActiveEntry(toc, index, tocLink);
+        const setActive = bindActiveEntry(toc, index, tocLink);
+        bindJumps(index, setActive);
         openAtHash();
     }
 
@@ -84,8 +87,6 @@
     }
 
     function bindActiveEntry(toc, index, tocLink) {
-        if (!('IntersectionObserver' in window)) return;
-
         const inView = new Set();
         let activeLinks = [];
 
@@ -121,6 +122,8 @@
             setActive(entry.section.id, headingId);
         }
 
+        if (!('IntersectionObserver' in window)) return setActive;
+
         // A band near the top of the window: a section is "being read" while it crosses this band.
         const observer = new IntersectionObserver((entries) => {
             entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
@@ -131,6 +134,48 @@
             observer.observe(entry.section);
             entry.parts.forEach((part) => observer.observe(part.heading));
         });
+
+        return setActive;
+    }
+
+    /**
+     * Every #id change (contents link, permalink, back/forward): mark that entry active and flash
+     * its heading. The scroll observer alone misses jumps between nearby headings.
+     */
+    function bindJumps(index, setActive) {
+        function onJump() {
+            let id = '';
+            try {
+                id = decodeURIComponent(window.location.hash.slice(1));
+            } catch (_) {
+                return;
+            }
+            for (const entry of index) {
+                const part = entry.parts.find((p) => p.heading.id === id);
+                if (entry.section.id !== id && !part) continue;
+                setActive(entry.section.id, part ? id : null);
+                flash(part ? part.heading : entry.section.querySelector('.manual-section-title'));
+                return;
+            }
+        }
+        window.addEventListener('hashchange', onJump);
+        // Picking the entry that is already in the URL fires no hashchange: flash it anyway.
+        document.getElementById('manual-toc').addEventListener('click', (event) => {
+            const link = event.target.closest('a[href^="#"]');
+            if (link && decodeURIComponent(link.getAttribute('href')) === decodeURIComponent(window.location.hash)) {
+                setTimeout(onJump, 0);
+            }
+        });
+        if (window.location.hash) onJump();
+    }
+
+    function flash(el) {
+        if (!el) return;
+        el.classList.remove('manual-flash');
+        void el.offsetWidth; // restart the animation when the same entry is picked again
+        el.classList.add('manual-flash');
+        clearTimeout(el._manualFlashTimer);
+        el._manualFlashTimer = setTimeout(() => el.classList.remove('manual-flash'), 1900);
     }
 
     /** /manual#section-id: land on the section (CSS scroll-margin-top keeps a small gap). */

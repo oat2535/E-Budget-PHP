@@ -134,6 +134,22 @@ class UserManualTest extends TestCase
         $this->assertStringContainsString('id="ebBackToTop"', $html, 'back-to-top button');
     }
 
+    /**
+     * Regression: the last FAQ entries sat inside the final screen, so picking them from the contents
+     * could not scroll them to the top and the click looked dead. The page keeps room after the last
+     * section, and every #id jump marks the entry active and flashes its heading.
+     * (Browser check: scratchpad probe in Edge headless; there is no browser test runner in this repo.)
+     */
+    public function test_manual_page_lets_every_heading_reach_the_top_and_marks_the_picked_entry(): void
+    {
+        $css = file_get_contents(public_path('static/budget_app/css/manual.css'));
+        $js = file_get_contents(public_path('static/budget_app/js/manual.js'));
+
+        $this->assertMatchesRegularExpression('/#manual-sections::after\s*\{[^}]*height:\s*calc\(100vh/', $css, 'room after the last section');
+        $this->assertStringContainsString("addEventListener('hashchange'", $js, 'jumps mark the picked entry');
+        $this->assertStringContainsString('.manual-flash', $css, 'picked heading flashes');
+    }
+
     public function test_navbar_manual_button_opens_the_section_for_the_current_page_in_a_new_tab(): void
     {
         $manual = route('user_manual');
