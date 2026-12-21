@@ -10,9 +10,10 @@ use PHPUnit\Framework\TestCase;
  */
 class DashboardProjectionRulesTest extends TestCase
 {
-    private function actual(float $value, float $growthPct = 0.0): array
+    /** Growth and sales ratio are percents, as entered in the GL Actual Template. */
+    private function actual(float $value, float $growthPct = 0.0, float $salesRatioPct = 0.0): array
     {
-        return ['actual_value' => $value, 'growth_rate' => $growthPct];
+        return ['actual_value' => $value, 'growth_rate' => $growthPct, 'sales_ratio' => $salesRatioPct];
     }
 
     private function flat(float $value): array
@@ -95,49 +96,61 @@ class DashboardProjectionRulesTest extends TestCase
     {
         $f = $this->revenueFixture();
         $f['actuals'] += [
-            '51000002' => $this->actual(150, -1),
-            '51000003' => $this->actual(180, -1),
-            '51000004' => $this->actual(-10),
+            '51000002' => $this->actual(150, -1, 25),
+            '51000003' => $this->actual(180, -1, 55),
+            '51000004' => $this->actual(-10, 0, -2),
         ];
         $result = $this->project($f['docs'], $f['actuals']);
 
-        // PH: (150 - 10) / (600 + 100) = 20% - 1% of (200 + 10)
-        $this->assertMonths(210 * 0.19, $result, '51000002');
-        // PC: 180 / 300 = 60% - 1% of 50
-        $this->assertMonths(50 * 0.59, $result, '51000003');
-        // discount: -10 / (600 + 100) of total revenue 260; petshop is not in its base
-        $this->assertMonths(260 * (-10 / 700), $result, '51000004');
+        // PH: (25% - 1%) of OPD budget + pet hospital other (200 + 10)
+        $this->assertMonths(210 * 0.24, $result, '51000002');
+        // PC: (55% - 1%) of petshop budget 50
+        $this->assertMonths(50 * 0.54, $result, '51000003');
+        // discount: -2% of total revenue 260
+        $this->assertMonths(260 * -0.02, $result, '51000004');
     }
 
     public function test_revenue_share_gls(): void
     {
         $f = $this->revenueFixture();
         $f['actuals'] += [
-            '52000003' => $this->actual(20),
-            '52000017' => $this->actual(30),
-            '61400001' => $this->actual(100),
-            'H7' => $this->actual(5),
+            '52000003' => $this->actual(20, 0.5, 2.5),
+            '52000017' => $this->actual(30, 0, 3.5),
+            '61400001' => $this->actual(100, 0, 12),
+            'H7' => $this->actual(5, 0, 0.4),
         ];
         $f['docs'] += ['52000003' => $this->flat(999), '52000017' => $this->flat(4)];
         $result = $this->project($f['docs'], $f['actuals']);
 
-        $this->assertMonths(260 * 0.02, $result, '52000003');
-        $this->assertMonths(260 * 0.03 + 4, $result, '52000017');
-        $this->assertMonths(26, $result, '61400001');
-        $this->assertMonths(1.3, $result, 'H7');
+        $this->assertMonths(260 * 0.03, $result, '52000003');
+        $this->assertMonths(260 * 0.035 + 4, $result, '52000017');
+        $this->assertMonths(260 * 0.12, $result, '61400001');
+        $this->assertMonths(260 * 0.004, $result, 'H7');
     }
 
     public function test_medical_gls_are_based_on_opd_revenue(): void
     {
         $f = $this->revenueFixture();
-        $f['actuals'] += ['52000008' => $this->actual(120), '52000014' => $this->actual(10)];
+        $f['actuals'] += ['52000008' => $this->actual(120, 1, 22), '52000014' => $this->actual(10, 0, 1.5)];
         $f['docs'] += ['52000008' => $this->flat(3)];
         $result = $this->project($f['docs'], $f['actuals']);
 
-        // doctor fee: ratio over OPD actual (120 / 600), applied to OPD budget
-        $this->assertMonths(200 * 0.2 + 3, $result, '52000008');
-        // others: ratio over total revenue (10 / 1000), applied to OPD budget
-        $this->assertMonths(200 * 0.01, $result, '52000014');
+        // (F + G) applied to the OPD budget, plus the GL's own documents
+        $this->assertMonths(200 * 0.23 + 3, $result, '52000008');
+        $this->assertMonths(200 * 0.015, $result, '52000014');
+    }
+
+    public function test_sales_ratio_is_taken_as_entered_not_derived_from_actuals(): void
+    {
+        $f = $this->revenueFixture();
+        $low = $f['actuals'] + ['52000004' => $this->actual(1, 0, 4.25)];
+        $high = $f['actuals'] + ['52000004' => $this->actual(900, 0, 4.25)];
+
+        $this->assertSame(
+            $this->project($f['docs'], $low)['52000004'],
+            $this->project($f['docs'], $high)['52000004'],
+        );
+        $this->assertMonths(260 * 0.0425, $this->project($f['docs'], $low), '52000004');
     }
 
     public function test_rate_gls_apply_growth_rate_to_total_revenue(): void
@@ -151,9 +164,9 @@ class DashboardProjectionRulesTest extends TestCase
         $this->assertMonths(2.6 + 6, $result, '60300002');
     }
 
-    public function test_zero_revenue_actual_gives_zero_instead_of_dividing_by_zero(): void
+    public function test_missing_revenue_budget_gives_zero(): void
     {
-        $result = $this->project([], ['52000003' => $this->actual(20), '51000002' => $this->actual(20)]);
+        $result = $this->project([], ['52000003' => $this->actual(20, 0, 2), '51000002' => $this->actual(20, 0, 30)]);
 
         $this->assertMonths(0, $result, '52000003');
         $this->assertMonths(0, $result, '51000002');

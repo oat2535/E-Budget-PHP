@@ -301,3 +301,33 @@
 - **Flow**: diagnosing-bugs → แก้ไฟล์ (ทำในหน้านี้)
 - **การตัดสินใจ**: แก้เฉพาะ % การโต ตามแนวทางเดิม (แก้ที่ Excel แทนแก้ระบบ)
 - **ผลลัพธ์**: ตรวจข้อมูล AP ใน DB (GLACT-202612-002): Actual, จำนวนเดือน และยอดเอกสารตรงกับไฟล์ ต่างเฉพาะ % การโต 42 GL แก้คอลัมน์ G ชีท Budget ปี 2027 จำนวน 42 เซลล์ ตั้ง fullCalcOnLoad ยืนยันว่าหลังแก้ยอดตรงกับ Dashboard จริงของ AP ทุกแถว (ไม่นับภาษี/FH8) สำรองไฟล์เดิมเป็น 2027_Budget AP_16.12.26.backup-20261221.xlsx ไม่มีการแก้โค้ด
+
+## 2026-12-21 — ถาม: ยอดไม่ตรงเพราะทศนิยมของ สัดส่วน/ยอดขาย หรือ % การโต
+- **คำขอ**: สอบถามว่าสาเหตุยอดไม่ตรง Excel มาจากทศนิยมของคอลัมน์ใด
+- **Flow**: none (ทำในหน้านี้ ตอบคำถาม)
+- **การตัดสินใจ**: -
+- **ผลลัพธ์**: ตอบคำถามอย่างเดียว (สาเหตุคือ % การโต ไม่ใช่ สัดส่วน/ยอดขาย); committed in "fix(dashboard): use the sales ratio entered in the GL Actual Template"
+
+## 2026-12-21 — Dashboard อ้างอิงสูตรชีท "Budget ปี 2027 (2)" ของไฟล์ V2
+- **คำขอ**: ให้ Budget รายเดือนและ % ต่อรายได้รวมตรงกับชีท Budget ปี 2027 (2) ของไฟล์ 2027_Budget SN/AP_16.12.26_V2.xlsx
+- **Flow**: diagnosing-bugs → tdd → inline review (ทำในหน้านี้)
+- **การตัดสินใจ**: ใช้ สัดส่วน/ยอดขาย (sales_ratio) ที่กรอกใน GL Actual Template แทนการคำนวณจาก Actual ไม่แตะกฎภาษี 61700001
+- **ผลลัพธ์**: ชีท (2) เปลี่ยน F/G เป็นค่าคงที่ที่ปัดแล้ว แก้ DashboardProjectionRules ให้ใช้ sales_ratio + growth_rate และส่ง sales_ratio จาก fetchGlActualTemplateForBranch; SN ตรงชีท (2) ทุกแถว, AP ต่าง 14 GL เพราะ sales_ratio ของ AP ในระบบเป็นทศนิยม 1 ตำแหน่ง (บัญชีต้องกรอกใหม่); committed in "fix(dashboard): use the sales ratio entered in the GL Actual Template"
+
+## 2026-12-21 — workflow-agent ใช้ model ตาม session
+- **คำขอ**: ถามว่า skill ของ ask-matt เปลี่ยน model ตาม session ไหม แล้วให้ workflow-agent ใช้ model ตาม session
+- **Flow**: none (ทำในหน้านี้)
+- **การตัดสินใจ**: เปลี่ยน `model: sonnet` เป็น `model: inherit` ใน ~/.claude/agents/workflow-agent.md (ไฟล์ machine-wide นอก repo)
+- **ผลลัพธ์**: แก้แล้ว ไม่มีไฟล์ใน repo เปลี่ยนนอกจาก log นี้; committed in "fix(dashboard): use the sales ratio entered in the GL Actual Template"
+
+## 2026-12-21 — แก้ข้อมูล GL Actual Template ให้ตรงชีท Budget ปี 2027 (2) (AP, SN)
+- **คำขอ**: กำไร (ขาดทุน) ก่อนภาษีของ AP ไม่ตรงไฟล์ ให้แก้ข้อมูล Actual Template ในระบบให้ตรงไฟล์ทั้ง AP และ SN แล้วตรวจผลใหม่
+- **Flow**: diagnosing-bugs → แก้ข้อมูล → ตรวจผล (ทำในหน้านี้)
+- **การตัดสินใจ**: แก้เฉพาะ sales_ratio ด้วย UPDATE ข้อมูล (ไม่แตะโครงสร้างตาราง) สำรองข้อมูลและไฟล์ SQL ย้อนกลับก่อนแก้
+- **ผลลัพธ์**: AP (GLACT-202612-002) แก้ sales_ratio 84 แถว (62 GL + 22 แถวสรุป) จากทศนิยม 1 เป็น 2 ตำแหน่งตามไฟล์ V2, SN ตรงอยู่แล้วไม่ต้องแก้; Dashboard ทั้ง AP และ SN ตรงชีท (2) ครบ 181 แถว รวม H8 และภาษี ไม่มีการแก้โค้ด; committed in "fix(dashboard): use the sales ratio entered in the GL Actual Template"
+
+## 2026-12-21 — ถาม: หน้า Summary - Overview ตามยอด Dashboard และมีผลทุกสาขาไหม
+- **คำขอ**: สอบถามว่าหน้า Summary - Overview เปลี่ยนตาม Dashboard ที่แก้แล้วไหม และการแก้อ้างอิงไฟล์ AP/SN มีผลกับทุกสาขาไหม
+- **Flow**: none (ทำในหน้านี้ ตรวจโค้ดและข้อมูลแบบอ่านอย่างเดียว)
+- **การตัดสินใจ**: -
+- **ผลลัพธ์**: Summary ใช้ buildDashboardData ตัวเดียวกัน ตรวจ AP/SN แล้วยอดตรง Dashboard ทุกบรรทัด; สูตรใช้กับทุกสาขาที่มี GL Actual Template แต่ปี 2026 มีเฉพาะ AP และ SN สาขาอื่นยังแสดงยอดเอกสารอย่างเดียว; committed in "fix(dashboard): use the sales ratio entered in the GL Actual Template"

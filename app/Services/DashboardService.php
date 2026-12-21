@@ -493,6 +493,7 @@ class DashboardService
                 $branches[strtoupper(trim($r->base_branch_id))]['by_code'][$code] = [
                     'actual_value' => (float) $r->actual_value,
                     'growth_rate' => (float) $r->growth_rate,
+                    'sales_ratio' => (float) $r->sales_ratio,
                 ];
             }
         }

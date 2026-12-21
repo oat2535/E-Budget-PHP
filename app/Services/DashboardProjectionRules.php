@@ -5,7 +5,8 @@ namespace App\Services;
 /**
  * Monthly projection rules of the "Budget ปี 2027" reference workbook.
  *
- * D = actual / actual months, F = actual ratio to a revenue base, G = growth rate.
+ * D = actual / actual months, F = ratio to a revenue base (sales_ratio as entered in the
+ * GL Actual Template, matching the rounded constants of sheet "Budget ปี 2027 (2)"), G = growth rate.
  * GL codes not listed here show their budget documents only.
  */
 class DashboardProjectionRules
@@ -32,10 +33,8 @@ class DashboardProjectionRules
 
     private const REVENUE_SHARE_PLUS_DOCS = ['52000017', '52000001', '60100007'];
 
-    /** OPD revenue × (F + G) + documents; F is over total revenue except the doctor fee. */
+    /** OPD revenue × (F + G) + documents. */
     private const OPD_SHARE_PLUS_DOCS = ['52000008', '52000010', '52000011', '52000014', '61300010'];
-
-    private const DOCTOR_FEE = '52000008';
 
     /** total revenue × G. */
     private const REVENUE_RATE = ['60200001', '60200002', '60200003', '60300001', '60300005'];
@@ -70,7 +69,7 @@ class DashboardProjectionRules
 
     /**
      * @param  array<string, float[]>  $docsByGl  12 monthly document amounts per GL
-     * @param  array<string, array{actual_value: float, growth_rate: float}>  $actualsByCode  growth_rate in percent
+     * @param  array<string, array{actual_value: float, growth_rate: float, sales_ratio?: float}>  $actualsByCode  growth_rate and sales_ratio in percent
      * @return array<string, float[]> unrounded monthly amounts per GL
      */
     public static function project(array $docsByGl, array $actualsByCode, int $actualMonths): array
@@ -82,9 +81,9 @@ class DashboardProjectionRules
         $zero = array_fill(0, 12, 0.0);
         $docs = fn ($code) => $docsByGl[$code] ?? $zero;
         $actual = fn ($code) => (float) ($actualsByCode[$code]['actual_value'] ?? 0);
-        $actualSum = fn (array $codes) => array_sum(array_map($actual, $codes));
         $growth = fn ($code) => (float) ($actualsByCode[$code]['growth_rate'] ?? 0) / 100;
-        $ratio = fn (float $value, float $base) => $base != 0.0 ? $value / $base : 0.0;
+        $salesRatio = fn ($code) => (float) ($actualsByCode[$code]['sales_ratio'] ?? 0) / 100;
+        $share = fn ($code) => $salesRatio($code) + $growth($code);
         $scale = fn (array $months, float $rate) => array_map(fn ($v) => $v * $rate, $months);
         $add = fn (array $a, array $b) => array_map(fn ($x, $y) => $x + $y, $a, $b);
         $average = fn ($code) => $actual($code) / $actualMonths;
@@ -95,26 +94,15 @@ class DashboardProjectionRules
             $out[$code] = array_fill(0, 12, $average($code));
         }
 
-        // Revenue lines are final from here on; every ratio below is based on them.
+        // Revenue lines are final from here on; every share below is applied to them.
         $revenue = $zero;
         foreach (self::REVENUE_CODES as $code) {
             $revenue = $add($revenue, $out[$code] ?? $zero);
         }
-        $actualRevenue = $actualSum(self::REVENUE_CODES);
-        $share = fn ($code) => $ratio($actual($code), $actualRevenue) + $growth($code);
 
-        $out['51000002'] = $scale(
-            $add($docsByGl[self::OPD] ?? $zero, $out[self::PET_HOSPITAL_OTHER]),
-            $ratio($actualSum(['51000002', '51000004']), $actualSum([self::OPD, self::PET_HOSPITAL_OTHER])) + $growth('51000002')
-        );
-        $out['51000003'] = $scale(
-            $docs(self::PETSHOP),
-            $ratio($actual('51000003'), $actual(self::PETSHOP)) + $growth('51000003')
-        );
-        $out['51000004'] = $scale(
-            $revenue,
-            $ratio($actual('51000004'), $actualSum(['41100001', '41200001', '41200004', '41200002', '41200003'])) + $growth('51000004')
-        );
+        $out['51000002'] = $scale($add($docs(self::OPD), $out[self::PET_HOSPITAL_OTHER]), $share('51000002'));
+        $out['51000003'] = $scale($docs(self::PETSHOP), $share('51000003'));
+        $out['51000004'] = $scale($revenue, $share('51000004'));
 
         foreach (self::REVENUE_SHARE as $code) {
             $out[$code] = $scale($revenue, $share($code));
@@ -123,10 +111,7 @@ class DashboardProjectionRules
             $out[$code] = $add($scale($revenue, $share($code)), $docs($code));
         }
         foreach (self::OPD_SHARE_PLUS_DOCS as $code) {
-            $rate = $code === self::DOCTOR_FEE
-                ? $ratio($actual($code), $actual(self::OPD)) + $growth($code)
-                : $share($code);
-            $out[$code] = $add($scale($docs(self::OPD), $rate), $docs($code));
+            $out[$code] = $add($scale($docs(self::OPD), $share($code)), $docs($code));
         }
         foreach (self::REVENUE_RATE as $code) {
             $out[$code] = $scale($revenue, $growth($code));
