@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureBudgetNotFrozen;
 use App\Http\Middleware\ImedxProfileValidationMiddleware;
 use App\Http\Middleware\NormalizeCsrfTokenHeader;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'not_frozen' => EnsureBudgetNotFrozen::class,
+            'admin' => EnsureAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -113,7 +113,7 @@ return [
             'icon' => 'shield',
             'file' => 'admin.md',
             'audience' => 'admin',
-            'routes' => [],
+            'routes' => ['admin_item_master'],
         ],
         [
             'id' => 'faq',

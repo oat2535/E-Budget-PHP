@@ -337,3 +337,21 @@
 - **Flow**: none (ทำในหน้านี้)
 - **การตัดสินใจ**: -
 - **ผลลัพธ์**: dashboard.md เพิ่ม "อ่านตัวเลขในตาราง" และ "ภาษีเงินได้นิติบุคคล"; gl-actual-template.md อธิบายว่าข้อมูลใช้ใน Dashboard/Summary และต้องกรอกทศนิยม 2 ตำแหน่ง; summary.md ระบุว่ายอดปีงบประมาณมาจาก Dashboard; faq.md เพิ่ม 2 คำถาม; UserManualTest ผ่าน; committed in "docs(manual): explain the dashboard projection, corporate tax and template precision"
+
+## 2026-12-21 — เมนู ADMIN > Item Master
+- **คำขอ**: เพิ่มเมนู ADMIN และหน้า Item Master แสดง เพิ่ม แก้ไข master_data_ebudget_budget_item_master พร้อม UX/UI ที่เป็นระเบียบและมืออาชีพ
+- **Flow**: grill-with-docs → implement → tdd → inline review (ทำในหน้านี้)
+- **การตัดสินใจ**: Layout แท็บตามหมวดย่อย + Modal; ลบได้เฉพาะ item ที่ยังไม่มีเอกสารใช้; เปลี่ยนชื่อได้ โดยแก้การบันทึกเอกสารให้บรรทัดเดิมที่ไม่ได้เปลี่ยน item ใช้ item_master_id เดิม (ไม่ยกเลิก FK ไม่ ALTER ตาราง); รายการที่มีเอกสารใช้เปลี่ยนหมวดย่อยไม่ได้
+- **ผลลัพธ์**: commit "feat(admin): add an Item Master page to add, edit and delete item master rows" — middleware admin, ItemMasterService/Request/Controller, routes /admin/item-master และ /api/admin/item-master, หน้า view+JS+CSS, เมนู ADMIN ใน sidebar, BudgetService::resolveLineMasters ใช้ใน updateDocument, คู่มือ admin.md; เทสต์ใหม่ AdminItemMasterTest และ ItemMasterRenameDocumentEditTest (ทำใน transaction แล้ว rollback)
+
+## 2026-12-21 — Item Master: GL ตามกฎ Add Budget และคอลัมน์ GL Code / GL Name
+- **คำขอ**: ให้ GL ของ Item Master แยกตามประเภทเหมือนหน้า Add Budget เอาตัวเลือก GL ออกจากหน้าเพิ่ม/แก้ไข และเพิ่มคอลัมน์ GL Code / GL Name ในตารางรายการ
+- **Flow**: grill-with-docs → implement → tdd → inline review (ทำในหน้านี้)
+- **การตัดสินใจ**: ระบบกำหนด GL สินทรัพย์เองด้วย BudgetService::resolveEquipmentGlCode (เกณฑ์ 5,000 บาท; รถยนต์ 61300013, Renovate 61300008, Software 61300005) และไม่รับ GL จากหน้าจอ; VET 52000008 และ NON VET 60100001/60100002 แสดงตามกฎ Add Budget แต่ไม่บันทึกลงตาราง (คอลัมน์ GL มีช่องเดียว ห้าม ALTER); ข้อมูลเดิมไม่ UPDATE ตรง แต่แสดงป้าย "GL ไม่ตรงกฎ" และปรับเมื่อบันทึกใหม่; แผนและคำถามต้องเป็นภาษาไทย
+- **ผลลัพธ์**: commit "feat(admin): add an Item Master page to add, edit and delete item master rows" — ItemMasterService (glCodeFor, glRule, glNames, gl_lines/gl_mismatch), ItemMasterRequest เอา validation GL ออก, Controller เลิกส่งรายการ GL ทั้งหมด, หน้า view/JS/CSS (กล่อง "GL ที่ระบบกำหนด", คอลัมน์ GL Code/GL Name, เอา Tom Select ออก, v=20261221_02), คู่มือ admin.md; AdminItemMasterTest 10 ข้อผ่าน
+
+## 2026-12-21 — Item Master: เอาเรื่อง GL ออกทั้งหมด
+- **คำขอ**: เอาป้าย "ตามกฎระบบ" / "GL ไม่ตรงกฎ" ออก ไม่ต้องตั้ง GL ที่ Item Master (หน้า Add Budget กำหนด GL ตามประเภทเอกสารเองอยู่แล้ว) และเอาคอลัมน์ GL Code / GL Name ออกจากตารางรายการ
+- **Flow**: implement → tdd → inline review (ทำในหน้านี้)
+- **การตัดสินใจ**: Item Master ไม่รับ ไม่บันทึก และไม่แสดง GL (แถวใหม่ GL ว่าง แถวเดิมคงค่าเดิม); ไม่ UPDATE ข้อมูลเดิมใน DB; เอากล่อง "GL ที่ระบบกำหนด" ใน Modal ออกด้วย; แทนที่งาน GL ของรายการก่อนหน้า
+- **ผลลัพธ์**: commit "feat(admin): add an Item Master page to add, edit and delete item master rows" — ItemMasterService เอา glCodeFor/glRule/glNames และฟิลด์ GL ออก, JS/blade/CSS เอาคอลัมน์ ป้าย และกล่อง GL ออก (v=20261221_03), คู่มือ admin.md; AdminItemMasterTest เปลี่ยนเทสต์ GL เป็น "Item Master ไม่ตั้ง GL"; ระหว่างทำ sed ลบท้ายไฟล์ CSS เกินไป (ไฟล์ยังไม่อยู่ใน git) จึงกู้จากเนื้อหาเดิมใน transcript แล้วตรวจว่าส่วนต้นตรงกันและหน้าจอแสดงถูกต้อง

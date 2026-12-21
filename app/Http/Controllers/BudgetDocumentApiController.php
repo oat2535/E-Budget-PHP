@@ -516,7 +516,7 @@ class BudgetDocumentApiController extends Controller
         };
 
         $masterFks = [];
-        if ($lookupField) {
+        if ($lookupField && $docType !== 'Position Adjustment') {
             $names = array_column($data, $lookupField);
             $masterFks = BudgetService::getMasterFksBulk($names, $editCatId, $editSubcatId);
         }
@@ -527,14 +527,30 @@ class BudgetDocumentApiController extends Controller
             $glMasterFields = BudgetService::getGlMasterFieldsBulk($glCodes);
         }
 
-        $vetFks = [];
-        $nonVetFks = [];
+        // [item master, GL code] per submitted line; unchanged saved lines keep their own item master.
+        $lineMasters = [];
+        if ($docType === 'Position Adjustment') {
+            $allAdjPos = array_filter(array_merge(array_column($data, 'old_position_name'), array_column($data, 'new_position_name')));
+            $fksByType = [
+                'VET' => BudgetService::getMasterFksBulk($allAdjPos, 1, 1),
+                'NON VET' => BudgetService::getMasterFksBulk($allAdjPos, 1, 2),
+            ];
+            $lineMasters = BudgetService::resolveLineMasters(
+                $data, $existingItems, 'new_position_name', ['adjustment_type', 'new_position_name'],
+                fn (array $line, string $name) => $fksByType[trim($line['adjustment_type'] ?? '')][$name] ?? null
+            );
+        } elseif ($lookupField) {
+            $lineMasters = BudgetService::resolveLineMasters(
+                $data, $existingItems, $lookupField, [$lookupField],
+                fn (array $line, string $name) => $masterFks[$name] ?? null
+            );
+        }
 
         // Validate Dropdown items exist in master data
         if ($docType === 'VET' || $docType === 'NON VET') {
-            foreach ($data as $item) {
+            foreach ($data as $index => $item) {
                 $pos = trim($item['position_name'] ?? '');
-                if (! $pos || ! isset($masterFks[$pos])) {
+                if (! $pos || ! isset($lineMasters[$index])) {
                     return response()->json([
                         'status' => 'error',
                         'message' => "ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือกตำแหน่งจากรายการ Dropdown เท่านั้น (ตำแหน่ง: \"{$pos}\" ไม่มีอยู่ในระบบ)",
@@ -542,11 +558,8 @@ class BudgetDocumentApiController extends Controller
                 }
             }
         } elseif ($docType === 'Position Adjustment') {
-            $allAdjPos = array_filter(array_merge(array_column($data, 'old_position_name'), array_column($data, 'new_position_name')));
-            $vetFks = BudgetService::getMasterFksBulk($allAdjPos, 1, 1);
-            $nonVetFks = BudgetService::getMasterFksBulk($allAdjPos, 1, 2);
-
-            foreach ($data as $item) {
+            $savedById = $existingItems->keyBy('id');
+            foreach ($data as $index => $item) {
                 $adjType = trim($item['adjustment_type'] ?? '');
                 if (! in_array($adjType, ['VET', 'NON VET'], true)) {
                     return response()->json([
@@ -554,16 +567,16 @@ class BudgetDocumentApiController extends Controller
                         'message' => 'ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือกประเภท (VET หรือ NON VET) จากรายการ Dropdown เท่านั้น',
                     ]);
                 }
-                $allowedFks = ($adjType === 'VET') ? $vetFks : $nonVetFks;
                 $oldP = trim($item['old_position_name'] ?? '');
                 $newP = trim($item['new_position_name'] ?? '');
-                if (! $oldP || ! isset($allowedFks[$oldP])) {
+                $oldKept = BudgetService::unchangedSavedLine($item, $savedById, ['adjustment_type', 'old_position_name']) !== null;
+                if (! $oldP || (! $oldKept && ! isset($fksByType[$adjType][$oldP]))) {
                     return response()->json([
                         'status' => 'error',
                         'message' => "ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือกตำแหน่งเดิมจากรายการ Dropdown เท่านั้น (ตำแหน่ง: \"{$oldP}\" ไม่มีอยู่ในรายการของประเภท {$adjType})",
                     ]);
                 }
-                if (! $newP || ! isset($allowedFks[$newP])) {
+                if (! $newP || ! isset($lineMasters[$index])) {
                     return response()->json([
                         'status' => 'error',
                         'message' => "ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือกตำแหน่งใหม่จากรายการ Dropdown เท่านั้น (ตำแหน่ง: \"{$newP}\" ไม่มีอยู่ในรายการของประเภท {$adjType})",
@@ -571,9 +584,9 @@ class BudgetDocumentApiController extends Controller
                 }
             }
         } elseif (isset($equipmentSubcatMap[$docType])) {
-            foreach ($data as $item) {
+            foreach ($data as $index => $item) {
                 $itName = trim($item['item_name'] ?? '');
-                if (! $itName || ! isset($masterFks[$itName])) {
+                if (! $itName || ! isset($lineMasters[$index])) {
                     return response()->json([
                         'status' => 'error',
                         'message' => "ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือกรายการจาก Dropdown เท่านั้น (รายการ: \"{$itName}\" ไม่มีอยู่ในระบบ)",
@@ -622,8 +635,8 @@ class BudgetDocumentApiController extends Controller
         try {
             DB::connection('pgsql')->transaction(function () use (
                 $docType, $docNo, $data, $modelClass, $existingItems, $baseBranchId,
-                $deptId, $budgetYear, $user, $masterFks,
-                $glMasterFields, $equipmentSubcatMap, $vetFks, $nonVetFks
+                $deptId, $budgetYear, $user, $lineMasters,
+                $glMasterFields, $equipmentSubcatMap
             ) {
                 $existingMap = $existingItems->keyBy('id');
                 $docStatus = $existingItems->first()->status ?? self::STATUS_PENDING;
@@ -647,14 +660,13 @@ class BudgetDocumentApiController extends Controller
                 }
 
                 // Upsert rows
-                foreach ($data as $item) {
+                foreach ($data as $index => $item) {
                     $itemId = $item['id'] ?? null;
                     $itemIdInt = ($itemId && is_numeric($itemId) && $existingMap->has((int) $itemId)) ? (int) $itemId : null;
 
                     if ($docType === 'Position Adjustment') {
                         $adjType = $item['adjustment_type'] ?? '';
-                        $allowedFks = ($adjType === 'VET') ? $vetFks : $nonVetFks;
-                        [$masterObj, $_] = $allowedFks[$item['new_position_name']] ?? [null, null];
+                        [$masterObj, $_] = $lineMasters[$index] ?? [null, null];
                         [$salaryGl, $allowanceGl] = BudgetService::resolveAdjustmentGlCodes($adjType);
                         $fields = [
                             'adjustment_type' => $adjType ?: null,
@@ -690,7 +702,7 @@ class BudgetDocumentApiController extends Controller
                         }
                         BudgetService::saveMonthlyData($obj, $docType, $item['monthly_data'] ?? []);
                     } elseif ($docType === 'VET') {
-                        [$masterObj, $glCode] = $masterFks[$item['position_name']] ?? [null, null];
+                        [$masterObj, $glCode] = $lineMasters[$index] ?? [null, null];
                         $fields = [
                             'position_name' => $item['position_name'],
                             'description' => $item['description'] ?? null,
@@ -718,7 +730,7 @@ class BudgetDocumentApiController extends Controller
                         }
                         BudgetService::saveMonthlyData($obj, $docType, $item['monthly_data'] ?? []);
                     } elseif (isset($equipmentSubcatMap[$docType])) {
-                        [$masterObj, $glCode] = $masterFks[$item['item_name']] ?? [null, null];
+                        [$masterObj, $glCode] = $lineMasters[$index] ?? [null, null];
                         $glCode = BudgetService::resolveEquipmentGlCode($docType, $item['purchase_price'], $glCode);
                         $fields = [
                             'item_name' => $item['item_name'],
@@ -840,7 +852,7 @@ class BudgetDocumentApiController extends Controller
                         }
                     } else {
                         // NON VET
-                        [$masterObj, $_] = $masterFks[$item['position_name']] ?? [null, null];
+                        [$masterObj, $_] = $lineMasters[$index] ?? [null, null];
                         $fields = [
                             'position_name' => $item['position_name'],
                             'description' => $item['description'] ?? null,

@@ -23,8 +23,10 @@ use App\Models\RevenueMonthlyDetail;
 use App\Models\Software;
 use App\Models\ToolsEquipment;
 use App\Models\VetManpower;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -621,6 +623,49 @@ class BudgetService
             $res[$m->item_name] = [$m, $m->general_ledger_code];
         }
         return $res;
+    }
+
+    /**
+     * [item master, GL code] of each submitted line by line index, or null when its name is not in the master.
+     * A saved line whose $keyFields are unchanged keeps the item master it already points to,
+     * so renaming an item master never stops an older document from being saved.
+     *
+     * @param  callable(array $line, string $name): ?array  $byName  lookup for new or changed lines
+     * @return array<int, array{0: BudgetItemMaster, 1: ?string}|null>
+     */
+    public static function resolveLineMasters(array $lines, Collection $savedLines, string $nameField, array $keyFields, callable $byName): array
+    {
+        $keptIds = $savedLines->pluck('item_master_id')->filter()->unique()->values();
+        $kept = $keptIds->isEmpty() ? collect() : BudgetItemMaster::whereIn('id', $keptIds)->get()->keyBy('id');
+        $savedById = $savedLines->keyBy('id');
+
+        $resolved = [];
+        foreach ($lines as $index => $line) {
+            $saved = self::unchangedSavedLine($line, $savedById, $keyFields);
+            $master = $saved ? $kept->get((int) $saved->item_master_id) : null;
+            $resolved[$index] = $master
+                ? [$master, $master->general_ledger_code]
+                : $byName($line, trim((string) ($line[$nameField] ?? '')));
+        }
+
+        return $resolved;
+    }
+
+    /** The saved line a submitted line edits when $fields are unchanged; null for a new or changed line. */
+    public static function unchangedSavedLine(array $line, Collection $savedById, array $fields): ?Model
+    {
+        $id = $line['id'] ?? null;
+        if (! is_numeric($id) || ! $savedById->has((int) $id)) {
+            return null;
+        }
+        $saved = $savedById->get((int) $id);
+        foreach ($fields as $field) {
+            if (trim((string) ($line[$field] ?? '')) !== trim((string) ($saved->{$field} ?? ''))) {
+                return null;
+            }
+        }
+
+        return $saved;
     }
 
     public static function getGlMasterFieldsBulk(array $glCodes): array

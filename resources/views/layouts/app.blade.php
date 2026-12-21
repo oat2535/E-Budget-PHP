@@ -249,6 +249,14 @@
             </div>
         </div>
         @endif
+
+        @if($is_privileged_user)
+        <div class="sidenav-menu-heading">Admin</div>
+        <a class="nav-link {{ request()->routeIs('admin_item_master') ? 'active' : '' }}" href="{{ route('admin_item_master') }}">
+            <div class="nav-link-icon"><i data-feather="database"></i></div>
+            Item Master
+        </a>
+        @endif
     </div>
     <!-- Sidenav Footer-->
                     <div class="sidenav-footer">

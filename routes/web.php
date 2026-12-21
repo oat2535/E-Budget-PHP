@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ItemMasterController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BudgetCreateController;
 use App\Http\Controllers\BudgetDocumentApiController;
@@ -78,6 +79,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/general_ledgers', [BudgetDocumentApiController::class, 'getGeneralLedgers'])->name('api_general_ledgers');
     Route::get('/api/check_duplicate_document', [BudgetDocumentApiController::class, 'checkDuplicate'])->name('api_check_duplicate_document');
     Route::match(['get', 'post'], '/api/session/keepalive', [BudgetDocumentApiController::class, 'keepalive'])->name('api_session_keepalive');
+
+    // Admin: item master upkeep. Outside not_frozen because admins work while the system is frozen.
+    Route::middleware('admin')->group(function () {
+        Route::get('/admin/item-master', [ItemMasterController::class, 'index'])->name('admin_item_master');
+        Route::get('/api/admin/item-master', [ItemMasterController::class, 'list'])->name('api_admin_item_master_list');
+        Route::post('/api/admin/item-master', [ItemMasterController::class, 'store'])->name('api_admin_item_master_store');
+        Route::put('/api/admin/item-master/{item}', [ItemMasterController::class, 'update'])->whereNumber('item')->name('api_admin_item_master_update');
+        Route::delete('/api/admin/item-master/{item}', [ItemMasterController::class, 'destroy'])->whereNumber('item')->name('api_admin_item_master_destroy');
+    });
 
     // System Control APIs
     Route::post('/system/toggle_freeze', [SystemController::class, 'toggleFreeze'])->name('toggle_freeze');
