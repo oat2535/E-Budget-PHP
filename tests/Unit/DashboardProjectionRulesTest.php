@@ -73,6 +73,24 @@ class DashboardProjectionRulesTest extends TestCase
         $this->assertMonths(215, $result, '60100001');
     }
 
+    public function test_growth_gls_that_add_documents_in_the_workbook(): void
+    {
+        $result = $this->project(
+            ['60700016' => $this->flat(5), '61300006' => $this->flat(3)],
+            ['60700016' => $this->actual(1000, 10), '61300006' => $this->actual(500)],
+        );
+
+        $this->assertMonths(115, $result, '60700016');
+        $this->assertMonths(53, $result, '61300006');
+    }
+
+    public function test_leasehold_amortisation_is_not_projected(): void
+    {
+        $result = $this->project(['61300001' => $this->flat(4)], ['61300001' => $this->actual(1000, 10)]);
+
+        $this->assertMonths(4, $result, '61300001');
+    }
+
     public function test_cost_of_goods_and_discount_follow_their_revenue_bases(): void
     {
         $f = $this->revenueFixture();

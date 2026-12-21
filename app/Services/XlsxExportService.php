@@ -130,7 +130,10 @@ class XlsxExportService
                 $style = self::styleForRow($row, $kind);
                 $rawVal = $row[$key] ?? null;
 
-                if ($kind === 'int') {
+                if ($rawVal === null && array_key_exists($key, $row)) {
+                    // A blank cell (e.g. a month without tax) stays empty instead of reading 0.
+                    $parts[] = "<c r=\"{$ref}\" s=\"{$style}\"/>";
+                } elseif ($kind === 'int') {
                     $intVal = (int) $rawVal;
                     $parts[] = "<c r=\"{$ref}\" s=\"{$style}\"><v>{$intVal}</v></c>";
                 } elseif ($kind === 'str') {

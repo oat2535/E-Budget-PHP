@@ -70,10 +70,10 @@ class DashboardServiceTest extends TestCase
         ];
     }
 
-    private function rowsByCode(array $budgetByGl): array
+    private function rowsByCode(array $budgetByGl, bool $projectTax = false): array
     {
         $outline = GlActualTemplateRow::orderBy('row_order')->get()->toArray();
-        $rows = DashboardService::buildRows($outline, $budgetByGl, ['by_code' => [], 'by_row_order' => []]);
+        $rows = DashboardService::buildRows($outline, $budgetByGl, ['by_code' => [], 'by_row_order' => []], $projectTax);
 
         return array_column($rows, null, 'general_ledger_code');
     }
@@ -182,6 +182,54 @@ class DashboardServiceTest extends TestCase
         $this->assertSame(20.0, $rows['52000008']['pct_total']);
         // monthly columns stay on total revenue
         $this->assertSame(4.0, $rows['51000002']['pct_jan']);
+    }
+
+    public function test_corporate_tax_is_twenty_percent_of_monthly_profit_before_tax(): void
+    {
+        $revenue = $this->months(100);
+        $revenue[1] = -50.0; // a loss month: the tax cell stays blank
+
+        $rows = $this->rowsByCode([
+            '41100001' => $revenue,
+            'H7' => $this->months(2),
+            '61500002' => $this->months(3),
+            '61700001' => $this->months(999), // documents are ignored when the tax is projected
+        ], true);
+
+        // H8 per month = revenue - interest rows (the H7 header is deducted in yearly totals only)
+        $this->assertSame(19.4, $rows['61700001']['january']);
+        // a negative profit before tax leaves the month blank, amount and percentage alike
+        $this->assertNull($rows['61700001']['february']);
+        $this->assertNull($rows['61700001']['pct_feb']);
+        $this->assertSame(19.4, $rows['61700001']['march']);
+        // yearly tax = sum of the taxed months, not 20% of the yearly profit net of the interest header
+        $this->assertEqualsWithDelta(0.2 * 11 * 97, $rows['61700001']['total'], 0.01);
+        $this->assertEqualsWithDelta($rows['H8']['total'] - $rows['61700001']['total'], $rows['FH8']['total'], 0.01);
+        // a blank month is a month without tax: net profit equals profit before tax
+        $this->assertSame($rows['H8']['february'], $rows['FH8']['february']);
+        $this->assertSame(round($rows['H8']['january'] - 19.4, 2), $rows['FH8']['january']);
+    }
+
+    public function test_corporate_tax_shows_zero_when_profit_before_tax_is_exactly_zero(): void
+    {
+        $rows = $this->rowsByCode([
+            '41100001' => $this->months(100),
+            '61500002' => $this->months(100),
+        ], true);
+
+        $this->assertSame(0.0, $rows['61700001']['january']);
+        $this->assertSame(0.0, $rows['61700001']['pct_jan']);
+    }
+
+    public function test_corporate_tax_keeps_documents_when_projection_is_off(): void
+    {
+        $rows = $this->rowsByCode([
+            '41100001' => $this->months(100),
+            '61700001' => $this->months(7),
+        ]);
+
+        $this->assertSame(7.0, $rows['61700001']['january']);
+        $this->assertSame(93.0, $rows['FH8']['january']);
     }
 
     public function test_yearly_percent_is_zero_without_revenue(): void

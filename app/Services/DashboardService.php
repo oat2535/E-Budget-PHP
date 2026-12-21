@@ -73,6 +73,10 @@ class DashboardService
         '52000008' => ['41100001'],
     ];
 
+    /** Corporate income tax line: a flat share of the profit before tax of each month, as the workbook computes it. */
+    public const CORPORATE_TAX_CODE = '61700001';
+    public const CORPORATE_TAX_RATE = 0.20;
+
     public const PNL_SUMMARY_CODES = ['FH101', 'FH2', 'FH3', 'FH1-H3', 'SP-B', 'H6', 'H8', 'FH8'];
 
     public const FIX_ASSET_SOURCES = [
@@ -681,12 +685,18 @@ class DashboardService
                 'projected_branches' => $projection['projected_branches'],
                 'documents_only_branches' => $projection['documents_only_branches'],
             ],
-            'rows' => self::buildRows($outline, $projection['by_gl'], $actualBundle),
+            'rows' => self::buildRows(
+                $outline,
+                $projection['by_gl'],
+                $actualBundle,
+                // The tax is an estimate, so it follows the projection: documents only means documents only.
+                ! $costCenterFiltered && $projection['documents_only_branches'] === []
+            ),
         ];
     }
 
     /** Lay the monthly amounts onto the outline and derive section totals, P&L lines and % of revenue. */
-    public static function buildRows(array $outline, array $budgetByGl, array $actualBundle): array
+    public static function buildRows(array $outline, array $budgetByGl, array $actualBundle, bool $projectTax = false): array
     {
         $footerOrderByCode = [];
         foreach ($outline as $r) {
@@ -798,6 +808,18 @@ class DashboardService
         $h8 = $subM($addM($h6, $monthsOf('42000005')), $monthsOf('FH7'));
         $setMonths('H8', $h8);
 
+        // 61700001 = 20% of the monthly profit before tax; the workbook ignores any document on this GL.
+        // A month with a loss has no tax: its cells stay blank, and it counts as 0 in the totals and in FH8.
+        $blankMonthsByCode = [];
+        if ($projectTax) {
+            $blankMonths = array_map(fn ($v) => self::round2($v) < 0, $h8);
+            $setMonths(
+                self::CORPORATE_TAX_CODE,
+                array_map(fn ($v, $blank) => $blank ? 0.0 : $v * self::CORPORATE_TAX_RATE, $h8, $blankMonths)
+            );
+            $blankMonthsByCode[self::CORPORATE_TAX_CODE] = $blankMonths;
+        }
+
         // FH8 = H8 - 61700001
         $fh8 = $subM($h8, $monthsOf('61700001'));
         $setMonths('FH8', $fh8);
@@ -820,12 +842,14 @@ class DashboardService
                 ? array_sum(array_map(fn ($c) => array_sum($monthsOf($c)), self::YEARLY_PCT_BASES[$code]))
                 : $revenueTotal;
 
+            $blank = $blankMonthsByCode[$code] ?? array_fill(0, 12, false);
+
             $pcts = [];
             for ($m = 0; $m < 12; $m++) {
                 // H6/H8 are header rows with amounts; the workbook leaves only the interest line without a %.
-                $pcts[] = $code !== self::INTEREST_ROW_CODE && $revenue[$m] != 0.0
+                $pcts[] = $blank[$m] ? null : ($code !== self::INTEREST_ROW_CODE && $revenue[$m] != 0.0
                     ? self::round2(($months[$m] * 100.0) / $revenue[$m])
-                    : 0.0;
+                    : 0.0);
             }
 
             $annVal = $actuals['annualized_value'];
@@ -863,7 +887,7 @@ class DashboardService
             ];
 
             for ($m = 0; $m < 12; $m++) {
-                $rowDict[self::MONTH_KEYS[$m]] = self::round2($months[$m]);
+                $rowDict[self::MONTH_KEYS[$m]] = $blank[$m] ? null : self::round2($months[$m]);
                 $rowDict[self::PCT_KEYS[$m]] = $pcts[$m];
             }
 

@@ -381,7 +381,10 @@
             tr += rateCellHtml(r.growth_rate);
 
             for (let m = 0; m < MONTH_KEYS.length; m++) {
-                tr += amountCellHtml(r[MONTH_KEYS[m]], 'col-monthly');
+                // null = a blank month (e.g. no tax on a loss), not a zero amount
+                tr += r[MONTH_KEYS[m]] === null
+                    ? '<td class="num-cell col-monthly"></td>'
+                    : amountCellHtml(r[MONTH_KEYS[m]], 'col-monthly');
             }
             tr += amountCellHtml(r.total, 'col-monthly fw-bold');
 

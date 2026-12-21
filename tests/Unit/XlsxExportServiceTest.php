@@ -8,6 +8,32 @@ use ZipArchive;
 
 class XlsxExportServiceTest extends TestCase
 {
+    public function test_blank_month_cells_are_exported_as_empty_cells(): void
+    {
+        $row = ['row_order' => 1, 'general_ledger_code' => '61700001', 'gl_name' => 'tax', 'row_type' => 'gl',
+            'january' => 19.4, 'february' => null, 'total' => 19.4, 'pct_jan' => 1.5, 'pct_feb' => null];
+
+        $bytes = XlsxExportService::buildDashboardXlsx(['budget_year' => 2027, 'branch' => ['code' => 'SN', 'name' => 'x'], 'rows' => [$row]]);
+
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($path, $bytes);
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($path) === true);
+        $sheet = '';
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            if (str_contains($zip->getNameIndex($i), 'worksheets/sheet1.xml')) {
+                $sheet = $zip->getFromIndex($i);
+            }
+        }
+        $zip->close();
+        unlink($path);
+
+        // January is column I, February column J
+        $this->assertMatchesRegularExpression('/<c r="I2" s="\\d+"><v>19\\.40<\\/v><\\/c>/', $sheet);
+        $this->assertMatchesRegularExpression('/<c r="J2" s="\\d+"\\/>/', $sheet);
+        $this->assertDoesNotMatchRegularExpression('/<c r="J2" s="\\d+"><v>/', $sheet);
+    }
+
     public function test_build_dashboard_xlsx_generates_valid_zip(): void
     {
         $payload = [
