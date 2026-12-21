@@ -117,6 +117,23 @@ class ItemMasterRenameDocumentEditTest extends TestCase
         $this->assertStringContainsString('TEST-IM-NOT-IN-MASTER', $response->json('message'));
     }
 
+    public function test_a_new_line_with_the_old_name_of_a_renamed_item_is_rejected(): void
+    {
+        $alpha = $this->master('TEST-IM-ALPHA', 7, ['purchase_price' => 20000]);
+        $docNo = 'TEST-IM-TEQ-003';
+        $line = $this->toolsLine($alpha, $docNo);
+
+        $alpha->update(['item_name' => 'TEST-IM-ALPHA-RENAMED']);
+
+        $response = $this->actingAs($this->admin())->postJson("/api/document/update/Tools%20%26%20Equipment/{$docNo}", [
+            $this->toolsPayload($line->id, 'TEST-IM-ALPHA', 'jan'),
+            $this->toolsPayload(null, 'TEST-IM-ALPHA', 'feb'),
+        ]);
+
+        $response->assertOk()->assertJson(['status' => 'error']);
+        $this->assertSame(1, ToolsEquipment::where('document_no', $docNo)->count());
+    }
+
     public function test_vet_document_saves_after_its_position_was_renamed(): void
     {
         $vet = $this->master('TEST-IM-VET', 1, ['salary' => 200]);

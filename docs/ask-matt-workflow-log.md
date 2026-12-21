@@ -355,3 +355,9 @@
 - **Flow**: implement → tdd → inline review (ทำในหน้านี้)
 - **การตัดสินใจ**: Item Master ไม่รับ ไม่บันทึก และไม่แสดง GL (แถวใหม่ GL ว่าง แถวเดิมคงค่าเดิม); ไม่ UPDATE ข้อมูลเดิมใน DB; เอากล่อง "GL ที่ระบบกำหนด" ใน Modal ออกด้วย; แทนที่งาน GL ของรายการก่อนหน้า
 - **ผลลัพธ์**: commit "feat(admin): add an Item Master page to add, edit and delete item master rows" — ItemMasterService เอา glCodeFor/glRule/glNames และฟิลด์ GL ออก, JS/blade/CSS เอาคอลัมน์ ป้าย และกล่อง GL ออก (v=20261221_03), คู่มือ admin.md; AdminItemMasterTest เปลี่ยนเทสต์ GL เป็น "Item Master ไม่ตั้ง GL"; ระหว่างทำ sed ลบท้ายไฟล์ CSS เกินไป (ไฟล์ยังไม่อยู่ใน git) จึงกู้จากเนื้อหาเดิมใน transcript แล้วตรวจว่าส่วนต้นตรงกันและหน้าจอแสดงถูกต้อง
+
+## 2026-12-21 — หน้าแก้ไขเอกสาร: บันทึกได้แม้ไอเทมในแถวเดิมถูกเปลี่ยนชื่อ
+- **คำขอ**: ถ้าหน้าแก้ไขเอกสารมีแถวที่ไอเทมถูกเปลี่ยนชื่อใน Item Master เวลาบันทึกไม่ต้องตรวจชื่อไอเทม เพื่อให้บันทึกได้
+- **Flow**: diagnosing-bugs → tdd → inline review (ทำในหน้านี้)
+- **การตัดสินใจ**: แก้เฉพาะหน้าจอ (server รองรับอยู่แล้วผ่าน resolveLineMasters/unchangedSavedLine); ข้ามการตรวจ Dropdown เฉพาะแถวที่บันทึกไว้แล้วและชื่อยังเหมือนตอนโหลด (Position Adjustment ใช้ประเภท + ตำแหน่งเดิม/ใหม่ ตรงกับ key ของ server); แถวใหม่หรือแถวที่เปลี่ยนชื่อเองยังต้องเลือกจาก Dropdown
+- **ผลลัพธ์**: commit "fix(budget-list): let edited documents save lines whose item was renamed" — budget_list.js เก็บชื่อที่โหลดมาต่อแถว และข้ามการตรวจเมื่อชื่อไม่เปลี่ยน (v=20261221_04), เพิ่มเทสต์ "แถวใหม่ที่ใช้ชื่อเก่าถูกปฏิเสธ", อัปเดตเทสต์ version ใน BudgetDocumentDetailTypesTest, หมายเหตุในคู่มือ budget-list-edit.md; php artisan test 194 ผ่าน 5 ไม่ผ่าน (baseline เดิม); ยังไม่ได้ทดสอบในเบราว์เซอร์จริง

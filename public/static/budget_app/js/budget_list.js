@@ -27,6 +27,11 @@ const BudgetApp = (function() {
     let modalTable1 = null;
     let modalTable2 = null;
     let isEditMode = false;
+    // Saved line id -> the names it was loaded with. A saved line whose names are unchanged
+    // keeps its item master on the server, so it is not checked against the current dropdown
+    // (its item may have been renamed in Item Master since it was saved).
+    let savedLineNames = new Map();
+    let savedAdjLines = new Map();
     let currentDocNo = '';
     let currentDocType = '';
     let currentCostCenterName = '';
@@ -1233,8 +1238,12 @@ const BudgetApp = (function() {
 
                     let data1 = [];
                     let data2 = [];
+                    savedLineNames = new Map();
 
                     result.manpower_list.forEach(item => {
+                        if (item.id) {
+                            savedLineNames.set(parseInt(item.id, 10), String(item.position_name || item.item_name || '').trim());
+                        }
                         let m = item.monthly_data || {};
                         let row1 = [item.position_name || item.item_name];
                         let row2 = [item.position_name || item.item_name];
@@ -1663,8 +1672,12 @@ const BudgetApp = (function() {
                 }
             }
 
+            const idVal = row[row.length - 1];
+            const rowId = (idVal && !isNaN(parseInt(idVal, 10))) ? parseInt(idVal, 10) : null;
+
             if (isEquipment || isVet || isNonVet) {
-                const isItemInMaster = itemsList.some(it => it.name === position);
+                const isUnchangedSavedLine = rowId !== null && savedLineNames.get(rowId) === position;
+                const isItemInMaster = isUnchangedSavedLine || itemsList.some(it => it.name === position);
                 if (!isItemInMaster) {
                     const label = isEquipment ? 'รายการ' : 'ตำแหน่ง';
                     Swal.fire('แจ้งเตือน', `ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือก${label}จากรายการ Dropdown เท่านั้น\n(แถวที่ ${i + 1}: "${position}" ไม่มีอยู่ในรายการตัวเลือก)`, 'warning');
@@ -1750,9 +1763,6 @@ const BudgetApp = (function() {
                     };
                 });
             }
-
-            const idVal = row[row.length - 1];
-            const rowId = (idVal && !isNaN(parseInt(idVal, 10))) ? parseInt(idVal, 10) : null;
 
             let rowData = {};
             if (isEquipment) {
@@ -2810,8 +2820,16 @@ const BudgetApp = (function() {
                     let data1 = [];
                     let data2 = [];
                     let data3 = [];
+                    savedAdjLines = new Map();
 
                     result.manpower_list.forEach(item => {
+                        if (item.id) {
+                            savedAdjLines.set(parseInt(item.id, 10), {
+                                type: String(item.adjustment_type || '').trim(),
+                                oldPos: String(item.old_position_name || '').trim(),
+                                newPos: String(item.new_position_name || '').trim(),
+                            });
+                        }
                         let m = item.monthly_data || {};
                         let diffSal = item.new_salary - item.old_salary;
                         let diffAllow = item.new_allowance - item.old_allowance;
@@ -3529,12 +3547,16 @@ const BudgetApp = (function() {
                     return;
                 }
                 const allowedItems = adjustmentType === 'VET' ? vetItems : nonVetItems;
-                const isOldValid = allowedItems.some(it => it.name === oldPos);
+                // Same keys the server uses: type + position name unchanged keeps the saved item master.
+                const adjIdVal = row[row.length - 1];
+                const savedAdj = (adjIdVal && !isNaN(parseInt(adjIdVal, 10))) ? savedAdjLines.get(parseInt(adjIdVal, 10)) : undefined;
+                const keepsSavedType = savedAdj !== undefined && savedAdj.type === adjustmentType;
+                const isOldValid = (keepsSavedType && savedAdj.oldPos === oldPos) || allowedItems.some(it => it.name === oldPos);
                 if (!isOldValid) {
                     Swal.fire('แจ้งเตือน', `ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือกตำแหน่งเดิมจากรายการ Dropdown ของประเภท ${adjustmentType} เท่านั้น\n(แถวที่ ${i + 1}: "${oldPos}" ไม่มีอยู่ในรายการตัวเลือก)`, 'warning');
                     return;
                 }
-                const isNewValid = allowedItems.some(it => it.name === newPos);
+                const isNewValid = (keepsSavedType && savedAdj.newPos === newPos) || allowedItems.some(it => it.name === newPos);
                 if (!isNewValid) {
                     Swal.fire('แจ้งเตือน', `ไม่อนุญาตให้พิมพ์ระบุข้อความเอง กรุณาเลือกตำแหน่งใหม่จากรายการ Dropdown ของประเภท ${adjustmentType} เท่านั้น\n(แถวที่ ${i + 1}: "${newPos}" ไม่มีอยู่ในรายการตัวเลือก)`, 'warning');
                     return;
