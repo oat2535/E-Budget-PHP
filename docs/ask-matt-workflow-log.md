@@ -331,3 +331,9 @@
 - **Flow**: none (ทำในหน้านี้ ตรวจโค้ดและข้อมูลแบบอ่านอย่างเดียว)
 - **การตัดสินใจ**: -
 - **ผลลัพธ์**: Summary ใช้ buildDashboardData ตัวเดียวกัน ตรวจ AP/SN แล้วยอดตรง Dashboard ทุกบรรทัด; สูตรใช้กับทุกสาขาที่มี GL Actual Template แต่ปี 2026 มีเฉพาะ AP และ SN สาขาอื่นยังแสดงยอดเอกสารอย่างเดียว; committed in "fix(dashboard): use the sales ratio entered in the GL Actual Template"
+
+## 2026-12-21 — อัปเดตคู่มือตามการแก้ Dashboard / GL Actual Template
+- **คำขอ**: อัปเดตหน้าคู่มือในสิ่งที่แก้ไขและเพิ่มเติม
+- **Flow**: none (ทำในหน้านี้)
+- **การตัดสินใจ**: -
+- **ผลลัพธ์**: dashboard.md เพิ่ม "อ่านตัวเลขในตาราง" และ "ภาษีเงินได้นิติบุคคล"; gl-actual-template.md อธิบายว่าข้อมูลใช้ใน Dashboard/Summary และต้องกรอกทศนิยม 2 ตำแหน่ง; summary.md ระบุว่ายอดปีงบประมาณมาจาก Dashboard; faq.md เพิ่ม 2 คำถาม; UserManualTest ผ่าน; committed in "docs(manual): explain the dashboard projection, corporate tax and template precision"
