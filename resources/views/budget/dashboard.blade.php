@@ -6,8 +6,8 @@
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261222_02" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261222_02" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261222_04" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261222_04" />
 @endsection
 
 @section('content')

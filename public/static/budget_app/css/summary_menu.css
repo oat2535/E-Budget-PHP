@@ -2,9 +2,10 @@
    Summary menu buttons (partials/summary_menu), shared by the Summary pages
    and the Dashboard. A page header can set --bd-tab-active to colour the
    active button's text to match its own background. The fullscreen bar copy
-   (.bd-tabs--bar) is drawn for a light surface; a page sets --bd-bar-line,
-   --bd-bar-text, --bd-bar-hover, --bd-bar-accent and --bd-bar-on-accent to
-   match its theme (defaults: the Summary palette).
+   (.bd-tabs--bar) is drawn for a light surface. Its current button uses the
+   Dashboard blue on every page (--bd-bar-accent / --bd-bar-on-accent below);
+   a page may set --bd-bar-line, --bd-bar-text and --bd-bar-hover to match its
+   neutrals (defaults: the Summary palette).
    ========================================================================== */
 .bd-tabs {
     display: flex;
@@ -35,6 +36,17 @@
     color: var(--bd-tab-active, var(--sm-hero-flat, #115e59));
 }
 
+/* Dashboard blue (dashboard.css .dashboard-hero-header) for the current button in a fullscreen bar. */
+:root {
+    --bd-bar-accent: #1e3a8a;
+    --bd-bar-on-accent: #ffffff; /* white on navy: above 10:1 */
+}
+
+body.theme-dark {
+    --bd-bar-accent: #93c5fd;
+    --bd-bar-on-accent: #0f172a; /* navy on light blue: above 9:1 */
+}
+
 /* The Summary menu in a fullscreen bar: same buttons, drawn for a light surface. */
 .bd-tabs--bar {
     flex-wrap: nowrap;
@@ -52,13 +64,13 @@
 .bd-tabs--bar .bd-tab:hover,
 .bd-tabs--bar .bd-tab:focus-visible {
     background: var(--bd-bar-hover, var(--sm-head));
-    color: var(--bd-bar-accent, var(--sm-accent));
+    color: var(--bd-bar-accent);
 }
 
 .bd-tabs--bar .bd-tab.active {
-    background: var(--bd-bar-accent, var(--sm-accent));
-    border-color: var(--bd-bar-accent, var(--sm-accent));
-    color: var(--bd-bar-on-accent, var(--sm-surface)); /* white on teal in light, navy on mint in dark: both above 4.5:1 */
+    background: var(--bd-bar-accent);
+    border-color: var(--bd-bar-accent);
+    color: var(--bd-bar-on-accent);
 }
 
 /* Phones: the menu buttons wrap instead of pushing the bar wider than the screen. */

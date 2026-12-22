@@ -391,3 +391,9 @@
 - **Flow**: none — เพิ่มการ์ด (ทำในหน้านี้)
 - **การตัดสินใจ**: การ์ด DASHBOARD เป็นใบแรก (ไอคอน bar-chart-2 เหมือนเมนูเดิม); 6 ใบ: จอกว้าง ≥1400px แถวเดียว, จอโน้ตบุ๊ก 3 ใบต่อแถว, แท็บเล็ต 2, มือถือ 1
 - **ผลลัพธ์**: commit "feat(summary): add a DASHBOARD card to the Summary landing page" — summary_home.blade.php, SummaryTest ตรวจการ์ด 6 ใบเรียงตามเมนู, คู่มือ summary.md; ภาพหน้าจอ 1920/1400 ตรวจแล้ว; SummaryTest + UserManualTest ผ่าน
+
+## 2026-12-22 — ปุ่มที่เลือกในแถบเต็มจอใช้สีน้ำเงินแบบ Dashboard
+- **คำขอ**: หน้าเต็มจอ ปุ่ม OVERVIEW / VET / NON VET / FIX ASSET / EXPENSE ให้สีพื้นหลังเป็นสีเดียวกับหน้า Dashboard
+- **Flow**: none — ปรับ CSS (ทำในหน้านี้)
+- **การตัดสินใจ**: ปุ่มที่เลือกอยู่ในแถบเต็มจอของทุกหน้าใช้น้ำเงิน Dashboard (#1e3a8a, ธีมมืด #93c5fd) แทนเขียวอมฟ้า
+- **ผลลัพธ์**: commit "style(summary): use the Dashboard blue for the current fullscreen menu button" — summary_menu.css กำหนด --bd-bar-accent / --bd-bar-on-accent ที่ :root และ theme-dark (ใช้ร่วมกันทุกหน้า), dashboard.css เอาค่าซ้ำออก, v=20261222_04; ภาพหน้าจอเต็มจอ light/dark ตรวจแล้ว; เทสต์ที่เกี่ยวข้องผ่าน
