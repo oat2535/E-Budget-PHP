@@ -169,12 +169,8 @@
         <div class="sidenav-menu-heading">E-Budget</div>
 
         @if($can_access_dashboard)
-        <a class="nav-link {{ request()->routeIs('budget_dashboard') ? 'active' : '' }}" href="{{ route('budget_dashboard') }}">
-            <div class="nav-link-icon"><i data-feather="bar-chart-2"></i></div>
-            Dashboard
-        </a>
-
-        <a class="nav-link {{ request()->routeIs('budget_summary', 'budget_summary_overview', 'budget_summary_breakdown') ? 'active' : '' }}" href="{{ route('budget_summary') }}">
+        {{-- The Dashboard is the first button of the Summary menu, so it has no sidebar link of its own. --}}
+        <a class="nav-link {{ request()->routeIs('budget_summary', 'budget_summary_overview', 'budget_summary_breakdown', 'budget_dashboard') ? 'active' : '' }}" href="{{ route('budget_summary') }}">
             <div class="nav-link-icon"><i data-feather="pie-chart"></i></div>
             Summary
         </a>

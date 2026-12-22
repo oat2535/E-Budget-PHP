@@ -6,7 +6,8 @@
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261218_03" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261222_01" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261222_01" />
 @endsection
 
 @section('content')
@@ -19,6 +20,8 @@
                         <div class="page-header-icon"><i data-feather="bar-chart-2"></i></div>
                         E-Budget Branch Dashboard
                     </h1>
+                    {{-- The Dashboard is the first Summary menu; the same buttons switch to the other Summary pages. --}}
+                    @include('budget.partials.summary_menu', ['active' => 'dashboard'])
                 </div>
                 <div class="col-12 col-xl-auto mt-3 mt-xl-0">
                     <div class="d-flex flex-wrap gap-2">
@@ -202,4 +205,5 @@
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
 <script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_02"></script>
 <script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261221_01"></script>
+<script src="{{ asset('static/budget_app/js/summary_menu.js') }}?v=20261222_01"></script>
 @endsection

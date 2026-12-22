@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Summary menu buttons (partials/summary_menu), shared by the Summary pages
+   and the Dashboard. A page header can set --bd-tab-active to colour the
+   active button's text to match its own background.
+   ========================================================================== */
+.bd-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.bd-tab {
+    padding: 0.3rem 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bd-tab:hover,
+.bd-tab:focus-visible {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.bd-tab.active {
+    background: #fff;
+    border-color: #fff;
+    color: var(--bd-tab-active, var(--sm-hero-flat, #115e59));
+}

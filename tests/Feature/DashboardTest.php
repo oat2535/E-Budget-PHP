@@ -38,6 +38,19 @@ class DashboardTest extends TestCase
         $response->assertSee('E-Budget Branch Dashboard');
     }
 
+    public function test_dashboard_shows_the_summary_menu_with_dashboard_as_the_current_page(): void
+    {
+        $response = $this->actingAs($this->getAdminUser())->get('/dashboard')->assertOk();
+
+        $response->assertSee('aria-label="เมนู Summary"', false);
+        $this->assertMatchesRegularExpression('/href="'.preg_quote(route('budget_dashboard'), '/').'"[^>]*aria-current="page"\s*>DASHBOARD</', $response->getContent());
+        $response->assertSee(route('budget_summary_overview'), false);
+        foreach (\App\Services\BudgetBreakdownService::slugs() as $slug) {
+            $response->assertSee(route('budget_summary_breakdown', $slug), false);
+        }
+        $response->assertSee('static/budget_app/js/summary_menu.js', false);
+    }
+
     public function test_fullscreen_table_header_can_host_the_branch_cost_center_and_year_filters(): void
     {
         $html = $this->actingAs($this->getAdminUser())->get('/dashboard')->assertOk()->getContent();

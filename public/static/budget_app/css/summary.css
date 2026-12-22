@@ -71,36 +71,6 @@ body.theme-flat .summary-hero {
     background: var(--sm-hero-flat);
 }
 
-/* Summary menu buttons (partials/summary_menu) */
-.bd-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-}
-
-.bd-tab {
-    padding: 0.3rem 0.9rem;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 999px;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.bd-tab:hover,
-.bd-tab:focus-visible {
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-}
-
-.bd-tab.active {
-    background: #fff;
-    border-color: #fff;
-    color: var(--sm-hero-flat);
-}
-
 .summary-card-title {
     color: var(--sm-muted);
     font-size: 0.8rem;

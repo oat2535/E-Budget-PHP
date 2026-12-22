@@ -40,6 +40,8 @@ class SummaryTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('OVERVIEW', false);
+        $response->assertSeeInOrder(['DASHBOARD', 'OVERVIEW'], false);
+        $response->assertSee(route('budget_dashboard'), false);
         $response->assertDontSee('ภาพรวม', false);
         $response->assertSee(route('budget_summary_overview'), false);
         foreach (\App\Services\BudgetBreakdownService::slugs() as $slug) {
@@ -50,6 +52,23 @@ class SummaryTest extends TestCase
         $response->assertDontSee('summary-branch', false);
         // The menus live on the page, not as a sidebar submenu
         $response->assertDontSee('collapseSummary', false);
+    }
+
+    public function test_sidebar_has_no_separate_dashboard_link_and_summary_covers_the_dashboard(): void
+    {
+        $sidebar = function (string $url): string {
+            $html = $this->actingAs($this->admin())->get($url)->assertOk()->getContent();
+            preg_match('/<div class="nav accordion[^"]*" id="accordionSidenav">(.*?)<\/nav>/s', $html, $m);
+
+            return $m[1] ?? '';
+        };
+
+        foreach (['/summary', '/dashboard'] as $url) {
+            $nav = $sidebar($url);
+            $this->assertNotSame('', $nav, "{$url} renders the sidebar");
+            $this->assertStringNotContainsString('href="'.route('budget_dashboard').'"', $nav, "{$url}: no Dashboard link in the sidebar");
+            $this->assertMatchesRegularExpression('/class="nav-link active" href="'.preg_quote(route('budget_summary'), '/').'"/', $nav, "{$url}: Summary is the active sidebar menu");
+        }
     }
 
     public function test_page_offers_the_budget_years_and_starts_on_the_system_year(): void

@@ -58,6 +58,8 @@ class SummaryBreakdownTest extends TestCase
                 $response->assertSee(route('budget_summary_breakdown', $other), false);
             }
             $response->assertSee(route('budget_summary_overview'), false);
+            $response->assertSee(route('budget_dashboard'), false);
+            $response->assertSeeInOrder(['DASHBOARD', 'OVERVIEW'], false);
             $response->assertSee('aria-current="page"', false);
         }
     }
@@ -112,10 +114,14 @@ class SummaryBreakdownTest extends TestCase
             // One menu in the fullscreen bar, with a link to each of the 5 pages, in menu order.
             $this->assertSame(1, $xpath->query($menu)->length, "{$active}: menu in the fullscreen bar");
             $hrefs = array_map(fn ($a) => $a->getAttribute('href'), iterator_to_array($xpath->query($menu.'//a')));
-            $this->assertSame(array_values($pages), $hrefs, "{$active}: a button to every Summary page");
+            $this->assertSame(array_merge([route('budget_dashboard')], array_values($pages)), $hrefs, "{$active}: DASHBOARD then a button to every Summary page");
 
-            // Each link keeps the filters and asks the next page to open fullscreen too.
+            // Each Summary link keeps the filters and asks the next page to open fullscreen too.
             $this->assertSame(5, $xpath->query($menu.'//a[@data-keep-filters][@data-eb-fullscreen-keep="summary-report"]')->length, "{$active}: links keep filters and fullscreen");
+            // DASHBOARD keeps the filters but not fullscreen: the Dashboard has its own fullscreen table.
+            $dashboardLink = $xpath->query($menu.'//a[@href="'.route('budget_dashboard').'"]')->item(0);
+            $this->assertTrue($dashboardLink->hasAttribute('data-keep-filters'), "{$active}: DASHBOARD keeps the filters");
+            $this->assertFalse($dashboardLink->hasAttribute('data-eb-fullscreen-keep'), "{$active}: DASHBOARD does not keep fullscreen");
 
             // The current page is marked for screen readers and styling.
             $current = $xpath->query($menu.'//a[@aria-current="page"]');

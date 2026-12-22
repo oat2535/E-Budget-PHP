@@ -361,3 +361,9 @@
 - **Flow**: diagnosing-bugs → tdd → inline review (ทำในหน้านี้)
 - **การตัดสินใจ**: แก้เฉพาะหน้าจอ (server รองรับอยู่แล้วผ่าน resolveLineMasters/unchangedSavedLine); ข้ามการตรวจ Dropdown เฉพาะแถวที่บันทึกไว้แล้วและชื่อยังเหมือนตอนโหลด (Position Adjustment ใช้ประเภท + ตำแหน่งเดิม/ใหม่ ตรงกับ key ของ server); แถวใหม่หรือแถวที่เปลี่ยนชื่อเองยังต้องเลือกจาก Dropdown
 - **ผลลัพธ์**: commit "fix(budget-list): let edited documents save lines whose item was renamed" — budget_list.js เก็บชื่อที่โหลดมาต่อแถว และข้ามการตรวจเมื่อชื่อไม่เปลี่ยน (v=20261221_04), เพิ่มเทสต์ "แถวใหม่ที่ใช้ชื่อเก่าถูกปฏิเสธ", อัปเดตเทสต์ version ใน BudgetDocumentDetailTypesTest, หมายเหตุในคู่มือ budget-list-edit.md; php artisan test 194 ผ่าน 5 ไม่ผ่าน (baseline เดิม); ยังไม่ได้ทดสอบในเบราว์เซอร์จริง
+
+## 2026-12-22 — ย้าย Dashboard เข้าไปเป็นปุ่มแรกของหน้า Summary
+- **คำขอ**: นำหัวข้อ Dashboard มาใส่ที่หน้า Summary เป็นปุ่มไว้ด้านหน้าของ OVERVIEW
+- **Flow**: implement → tdd → inline review (ทำในหน้านี้)
+- **การตัดสินใจ**: ยุบเมนู Dashboard ที่แถบซ้ายออก รวมไว้ใต้ Summary (เมนู Summary active ในหน้า Dashboard); หน้า Dashboard แสดงแถบปุ่มชุดเดียวกันโดย DASHBOARD เป็นปุ่มที่เลือกอยู่; คง URL `/dashboard` เดิม
+- **ผลลัพธ์**: commit "feat(summary): move the Dashboard into the Summary menu as the first button" — summary_menu partial เพิ่ม DASHBOARD ก่อน OVERVIEW (ไม่ส่งต่อโหมดเต็มหน้าจอ), แยก CSS แถบปุ่มเป็น summary_menu.css, summary_menu.js อ่านตัวกรองของหน้า Dashboard ได้ (พาสาขา/Cost Center/ปีไปด้วย), v=20261222_01; คู่มือ dashboard/summary/faq/getting-started; เทสต์ใหม่ 2 ข้อ + ปรับ 3 ข้อ; php artisan test 196 ผ่าน 5 ไม่ผ่าน (baseline เดิม); ภาพหน้าจอ headless Edge ทั้งสองหน้าถูกต้อง
