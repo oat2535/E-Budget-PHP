@@ -385,3 +385,9 @@
 - **Flow**: none — ปรับ CSS (ทำในหน้านี้)
 - **การตัดสินใจ**: Summary ใช้ gradient กรมท่า→น้ำเงินของ Dashboard (รวมหน้าแรกของ Summary ด้วย เพราะใช้หัวเดียวกัน) สีเน้นภายในหน้ายังเป็นเขียวอมฟ้าเหมือนเดิม; Item Master ใช้ม่วงเข้ม (violet) ทั้ง light/flat/dark และสีแท็บที่เลือก
 - **ผลลัพธ์**: commit "fix(summary): keep fullscreen between Summary and Dashboard, match header colours, refresh manual" — summary.css เปลี่ยน --sm-hero/--sm-hero-flat, admin_item_master.css เปลี่ยน .im-hero และ --im-accent, v=20261222_03; ภาพหน้าจอ headless Edge ตรวจแล้ว; เทสต์ที่เกี่ยวข้องผ่าน
+
+## 2026-12-22 — หน้าแรกของ Summary เพิ่มการ์ด DASHBOARD
+- **คำขอ**: เมื่อเข้าหน้า Summary ครั้งแรก ให้มีการ์ด DASHBOARD ด้วย ตามภาพที่แนบ
+- **Flow**: none — เพิ่มการ์ด (ทำในหน้านี้)
+- **การตัดสินใจ**: การ์ด DASHBOARD เป็นใบแรก (ไอคอน bar-chart-2 เหมือนเมนูเดิม); 6 ใบ: จอกว้าง ≥1400px แถวเดียว, จอโน้ตบุ๊ก 3 ใบต่อแถว, แท็บเล็ต 2, มือถือ 1
+- **ผลลัพธ์**: commit "feat(summary): add a DASHBOARD card to the Summary landing page" — summary_home.blade.php, SummaryTest ตรวจการ์ด 6 ใบเรียงตามเมนู, คู่มือ summary.md; ภาพหน้าจอ 1920/1400 ตรวจแล้ว; SummaryTest + UserManualTest ผ่าน

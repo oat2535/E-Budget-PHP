@@ -42,6 +42,13 @@ class SummaryTest extends TestCase
         $response->assertSee('OVERVIEW', false);
         $response->assertSeeInOrder(['DASHBOARD', 'OVERVIEW'], false);
         $response->assertSee(route('budget_dashboard'), false);
+        // The cards open the same 6 pages as the menu, DASHBOARD first.
+        preg_match_all('/class="summary-home-card" href="([^"]+)"/', $response->getContent(), $cards);
+        $expected = [route('budget_dashboard'), route('budget_summary_overview')];
+        foreach (\App\Services\BudgetBreakdownService::slugs() as $slug) {
+            $expected[] = route('budget_summary_breakdown', $slug);
+        }
+        $this->assertSame($expected, $cards[1]);
         $response->assertDontSee('ภาพรวม', false);
         $response->assertSee(route('budget_summary_overview'), false);
         foreach (\App\Services\BudgetBreakdownService::slugs() as $slug) {

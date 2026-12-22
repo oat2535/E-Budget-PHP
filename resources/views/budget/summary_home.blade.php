@@ -10,6 +10,8 @@
 @php
     // Landing page only: no figures are loaded until a menu is opened.
     $summaryCards = [
+        ['label' => 'DASHBOARD', 'url' => route('budget_dashboard'), 'icon' => 'bar-chart-2',
+         'text' => 'ตารางสรุปกำไรขาดทุน (P&L) รายเดือน ตามบัญชี GL ของสาขา'],
         ['label' => 'OVERVIEW', 'url' => route('budget_summary_overview'), 'icon' => 'pie-chart',
          'text' => 'เปรียบเทียบงบประมาณปี '.$year_label.' กับปีก่อน ตามหมวดรายได้ ต้นทุน และค่าใช้จ่าย'],
         ['label' => 'VET', 'url' => route('budget_summary_breakdown', 'vet'), 'icon' => 'heart',
@@ -43,7 +45,7 @@
             <p class="summary-home-hint mb-3"><i class="fas fa-hand-pointer me-1"></i> กรุณาเลือกเมนูที่ต้องการดูข้อมูล</p>
             <div class="row g-3">
                 @foreach($summaryCards as $card)
-                <div class="col-12 col-md-6 col-xl">
+                <div class="col-12 col-md-6 col-xl-4 col-xxl-2">
                     <a class="summary-home-card" href="{{ $card['url'] }}">
                         <span class="summary-home-icon"><i data-feather="{{ $card['icon'] }}"></i></span>
                         <span class="summary-home-title">{{ $card['label'] }}</span>
