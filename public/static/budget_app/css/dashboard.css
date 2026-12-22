@@ -411,3 +411,23 @@ body.theme-dark .single-branch-badge {
     max-height: none !important;
     height: 100%;
 }
+
+/* Summary menu in the table header, shown only while the table is fullscreen (fullscreen_panel.js),
+   so switching pages keeps fullscreen. Blue to match the Dashboard. */
+.dashboard-fs-menu {
+    display: none;
+    --bd-bar-line: var(--bs-border-color, #dee2e6);
+    --bd-bar-text: var(--bs-body-color, #212529);
+    --bd-bar-hover: var(--bs-tertiary-bg, #f1f5f9);
+    --bd-bar-accent: #1e3a8a;
+    --bd-bar-on-accent: #ffffff;
+}
+
+#dashboard-matrix-card.is-fullscreen .dashboard-fs-menu {
+    display: block;
+}
+
+body.theme-dark .dashboard-fs-menu {
+    --bd-bar-accent: #93c5fd;
+    --bd-bar-on-accent: #0f172a;
+}

@@ -6,8 +6,8 @@
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261222_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261222_01" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261222_02" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/dashboard.css') }}?v=20261222_02" />
 @endsection
 
 @section('content')
@@ -133,6 +133,10 @@
     <div class="card shadow-sm mb-4" id="dashboard-matrix-card" data-eb-fullscreen>
         <div class="card-header py-2 px-3">
             <div class="row g-2 align-items-center justify-content-between">
+                {{-- Fullscreen only: the Summary menu, so switching pages keeps fullscreen. --}}
+                <div class="col-12 dashboard-fs-menu">
+                    @include('budget.partials.summary_menu', ['active' => 'dashboard', 'keep_fullscreen' => 'dashboard-matrix-card'])
+                </div>
                 <div class="col-12 col-xl-auto d-flex flex-wrap align-items-center gap-2">
                     <span class="fw-bold text-primary me-1"><i class="fas fa-table me-1"></i>ตารางสรุป P&amp;L ตาม GL Code</span>
                     {{-- Column preset buttons hidden --}}
@@ -203,7 +207,7 @@
 
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
-<script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_02"></script>
+<script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261222_02"></script>
 <script src="{{ asset('static/budget_app/js/dashboard.js') }}?v=20261221_01"></script>
 <script src="{{ asset('static/budget_app/js/summary_menu.js') }}?v=20261222_01"></script>
 @endsection

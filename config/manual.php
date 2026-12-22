@@ -17,7 +17,7 @@
 |               editor              can create budgets (not view-only)
 |               dashboard           can open Dashboard and Summary
 |               gl_actual_template  can open GL Actual Template
-|               admin               privileged users (Freeze, budget year)
+|               admin               privileged users (Freeze, budget year, Item Master)
 |   routes    route names whose navbar "คู่มือ" button opens this section
 |
 | Production caches config (php artisan config:cache): re-run it after editing

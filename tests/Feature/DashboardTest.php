@@ -75,6 +75,29 @@ class DashboardTest extends TestCase
         $this->assertTrue($slot < strpos($html, 'id="dashboard-row-filter"'), 'The fullscreen filter slot precedes the header controls');
     }
 
+    public function test_fullscreen_table_header_has_the_summary_menu_that_stays_fullscreen(): void
+    {
+        $html = $this->actingAs($this->getAdminUser())->get('/dashboard')->assertOk()->getContent();
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $menu = '//*[@id="dashboard-matrix-card"]//*[contains(concat(" ", normalize-space(@class), " "), " dashboard-fs-menu ")]//nav';
+
+        $this->assertSame(1, $xpath->query($menu)->length, 'One Summary menu inside the fullscreen table');
+        $hrefs = array_map(fn ($a) => $a->getAttribute('href'), iterator_to_array($xpath->query($menu.'//a')));
+        $expected = [route('budget_dashboard'), route('budget_summary_overview')];
+        foreach (\App\Services\BudgetBreakdownService::slugs() as $slug) {
+            $expected[] = route('budget_summary_breakdown', $slug);
+        }
+        $this->assertSame($expected, $hrefs);
+
+        $this->assertSame(6, $xpath->query($menu.'//a[@data-keep-filters][@data-eb-fullscreen-keep="dashboard-matrix-card"]')->length, 'Every link keeps the filters and fullscreen');
+        $this->assertSame(5, $xpath->query($menu.'//a[@data-eb-fullscreen-target="summary-report"]')->length, 'Summary links open the report fullscreen');
+        $current = $xpath->query($menu.'//a[@aria-current="page"]');
+        $this->assertSame(1, $current->length);
+        $this->assertSame(route('budget_dashboard'), $current->item(0)->getAttribute('href'));
+    }
+
     public function test_dashboard_data_api_missing_branch_returns_400(): void
     {
         $response = $this->actingAs($this->getAdminUser())->getJson('/api/dashboard/data');

@@ -1,7 +1,10 @@
 /* ==========================================================================
    Summary menu buttons (partials/summary_menu), shared by the Summary pages
    and the Dashboard. A page header can set --bd-tab-active to colour the
-   active button's text to match its own background.
+   active button's text to match its own background. The fullscreen bar copy
+   (.bd-tabs--bar) is drawn for a light surface; a page sets --bd-bar-line,
+   --bd-bar-text, --bd-bar-hover, --bd-bar-accent and --bd-bar-on-accent to
+   match its theme (defaults: the Summary palette).
    ========================================================================== */
 .bd-tabs {
     display: flex;
@@ -30,4 +33,37 @@
     background: #fff;
     border-color: #fff;
     color: var(--bd-tab-active, var(--sm-hero-flat, #115e59));
+}
+
+/* The Summary menu in a fullscreen bar: same buttons, drawn for a light surface. */
+.bd-tabs--bar {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+}
+
+.bd-tabs--bar .bd-tab {
+    padding: 0.25rem 0.75rem;
+    border-color: var(--bd-bar-line, var(--sm-line));
+    color: var(--bd-bar-text, var(--sm-text));
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.bd-tabs--bar .bd-tab:hover,
+.bd-tabs--bar .bd-tab:focus-visible {
+    background: var(--bd-bar-hover, var(--sm-head));
+    color: var(--bd-bar-accent, var(--sm-accent));
+}
+
+.bd-tabs--bar .bd-tab.active {
+    background: var(--bd-bar-accent, var(--sm-accent));
+    border-color: var(--bd-bar-accent, var(--sm-accent));
+    color: var(--bd-bar-on-accent, var(--sm-surface)); /* white on teal in light, navy on mint in dark: both above 4.5:1 */
+}
+
+/* Phones: the menu buttons wrap instead of pushing the bar wider than the screen. */
+@media (max-width: 575.98px) {
+    .bd-tabs--bar {
+        flex-wrap: wrap;
+    }
 }

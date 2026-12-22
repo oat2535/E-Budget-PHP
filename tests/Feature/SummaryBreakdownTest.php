@@ -116,12 +116,11 @@ class SummaryBreakdownTest extends TestCase
             $hrefs = array_map(fn ($a) => $a->getAttribute('href'), iterator_to_array($xpath->query($menu.'//a')));
             $this->assertSame(array_merge([route('budget_dashboard')], array_values($pages)), $hrefs, "{$active}: DASHBOARD then a button to every Summary page");
 
-            // Each Summary link keeps the filters and asks the next page to open fullscreen too.
-            $this->assertSame(5, $xpath->query($menu.'//a[@data-keep-filters][@data-eb-fullscreen-keep="summary-report"]')->length, "{$active}: links keep filters and fullscreen");
-            // DASHBOARD keeps the filters but not fullscreen: the Dashboard has its own fullscreen table.
-            $dashboardLink = $xpath->query($menu.'//a[@href="'.route('budget_dashboard').'"]')->item(0);
-            $this->assertTrue($dashboardLink->hasAttribute('data-keep-filters'), "{$active}: DASHBOARD keeps the filters");
-            $this->assertFalse($dashboardLink->hasAttribute('data-eb-fullscreen-keep'), "{$active}: DASHBOARD does not keep fullscreen");
+            // Each link keeps the filters and asks the next page to open its own fullscreen panel:
+            // the Dashboard's table, or the report of another Summary page.
+            $this->assertSame(6, $xpath->query($menu.'//a[@data-keep-filters][@data-eb-fullscreen-keep="summary-report"]')->length, "{$active}: links keep filters and fullscreen");
+            $this->assertSame(1, $xpath->query($menu.'//a[@href="'.route('budget_dashboard').'"][@data-eb-fullscreen-target="dashboard-matrix-card"]')->length, "{$active}: DASHBOARD opens the Dashboard table fullscreen");
+            $this->assertSame(5, $xpath->query($menu.'//a[@data-eb-fullscreen-target="summary-report"]')->length, "{$active}: Summary links open the report fullscreen");
 
             // The current page is marked for screen readers and styling.
             $current = $xpath->query($menu.'//a[@aria-current="page"]');

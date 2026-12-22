@@ -5,8 +5,8 @@
 @section('extra_css')
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/css/fullscreen_panel.css') }}?v=20261218_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261222_01" />
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261222_01" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261222_02" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary.css') }}?v=20261222_03" />
 @endsection
 
 @section('content')
@@ -101,7 +101,7 @@
 
 @section('extra_js')
 <script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}"></script>
-<script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261218_02"></script>
+<script src="{{ asset('static/budget_app/js/fullscreen_panel.js') }}?v=20261222_02"></script>
 <script src="{{ asset('static/budget_app/js/summary_menu.js') }}?v=20261222_01"></script>
 <script src="{{ asset('static/budget_app/js/summary.js') }}?v=20261218_02" data-api-url="{{ route('api_summary_data') }}" data-export-url="{{ route('api_summary_export') }}" id="summary-script"></script>
 @endsection

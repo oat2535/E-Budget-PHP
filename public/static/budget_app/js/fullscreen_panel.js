@@ -7,6 +7,7 @@
      [data-eb-fullscreen-slot]                       inside the panel: where the filters go
      [data-eb-fullscreen-fields="X"]                 the filter block, outside the panel
      a[data-eb-fullscreen-keep="X"]                  links that open the next page fullscreen too
+       [data-eb-fullscreen-target="Y"]               ... with its panel Y (default X: same panel id)
 
    While fullscreen the filter block is moved (not copied) into the slot and moved
    back on exit, so the same <select>s, Tom Select instances and change handlers keep
@@ -14,7 +15,7 @@
    dropdown or an open Bootstrap modal keeps its Escape). The panel fires
    "eb:fullscreen" with detail.open for page-specific touches.
 
-   Following a "keep" link while fullscreen remembers the panel id and the link's
+   Following a "keep" link while panel X is fullscreen remembers the target panel id and the link's
    page in sessionStorage (this tab only, nothing in the URL) for a few seconds. Only
    that page opens the panel straight away, and any page forgets the note on load, so
    a reload after a cancelled click or a later normal visit opens normally.
@@ -131,7 +132,8 @@
         if (!link || (link.target && link.target !== '_self')) return;
         const id = link.getAttribute('data-eb-fullscreen-keep');
         const controller = controllers.get(id);
-        if (controller && controller.isOpen()) rememberPanel(id, new URL(link.href, window.location.href).pathname);
+        const target = link.getAttribute('data-eb-fullscreen-target') || id;
+        if (controller && controller.isOpen()) rememberPanel(target, new URL(link.href, window.location.href).pathname);
     });
 
     document.addEventListener('keydown', function (evt) {

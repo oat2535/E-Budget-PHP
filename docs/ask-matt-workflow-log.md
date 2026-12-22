@@ -367,3 +367,21 @@
 - **Flow**: implement → tdd → inline review (ทำในหน้านี้)
 - **การตัดสินใจ**: ยุบเมนู Dashboard ที่แถบซ้ายออก รวมไว้ใต้ Summary (เมนู Summary active ในหน้า Dashboard); หน้า Dashboard แสดงแถบปุ่มชุดเดียวกันโดย DASHBOARD เป็นปุ่มที่เลือกอยู่; คง URL `/dashboard` เดิม
 - **ผลลัพธ์**: commit "feat(summary): move the Dashboard into the Summary menu as the first button" — summary_menu partial เพิ่ม DASHBOARD ก่อน OVERVIEW (ไม่ส่งต่อโหมดเต็มหน้าจอ), แยก CSS แถบปุ่มเป็น summary_menu.css, summary_menu.js อ่านตัวกรองของหน้า Dashboard ได้ (พาสาขา/Cost Center/ปีไปด้วย), v=20261222_01; คู่มือ dashboard/summary/faq/getting-started; เทสต์ใหม่ 2 ข้อ + ปรับ 3 ข้อ; php artisan test 196 ผ่าน 5 ไม่ผ่าน (baseline เดิม); ภาพหน้าจอ headless Edge ทั้งสองหน้าถูกต้อง
+
+## 2026-12-22 — อัปเดตคู่มือตามงานล่าสุด
+- **คำขอ**: อัปเดตคู่มือให้ตรงกับงานที่แก้ไขล่าสุด (Item Master, บันทึกเอกสารที่ไอเทมถูกเปลี่ยนชื่อ, ย้าย Dashboard เข้า Summary)
+- **Flow**: none — ตรวจและแก้คู่มือ (ทำในหน้านี้)
+- **การตัดสินใจ**: -
+- **ผลลัพธ์**: commit "fix(summary): keep fullscreen between Summary and Dashboard, match header colours, refresh manual" — ไล่ตรวจคู่มือทุกไฟล์เทียบกับ 3 commit ล่าสุด ส่วนใหญ่อัปเดตไปแล้วพร้อมแต่ละงาน เพิ่มที่ขาด: getting-started.md เพิ่มเมนู ADMIN > Item Master, summary.md บอกว่าเปิด Dashboard ด้วยปุ่ม DASHBOARD (ไม่มีการ์ด), comment ใน config/manual.php; UserManualTest 11 ผ่าน
+
+## 2026-12-22 — เต็มหน้าจอค้างไว้เมื่อสลับ Summary ↔ Dashboard
+- **คำขอ**: กดเต็มหน้าจอในหน้า Summary แล้วเปลี่ยนไปหน้า Dashboard ระบบออกจากโหมดเต็มจอ
+- **Flow**: diagnosing-bugs → tdd → inline review (ทำในหน้านี้)
+- **การตัดสินใจ**: ทำให้ใช้ได้ทั้งสองทาง — ตอน Dashboard เต็มหน้าจอให้มีแถบปุ่ม Summary ในหัวตารางด้วย
+- **ผลลัพธ์**: commit "fix(summary): keep fullscreen between Summary and Dashboard, match header colours, refresh manual" — สาเหตุ: ปุ่ม DASHBOARD ไม่ส่งต่อโหมดเต็มจอ และกลไก keep เปิดได้เฉพาะกล่อง id เดียวกัน (summary-report ≠ dashboard-matrix-card); fullscreen_panel.js เพิ่ม `data-eb-fullscreen-target` (กล่องของหน้าปลายทาง), summary_menu partial ใส่ target ต่อปุ่ม, Dashboard มีแถบปุ่มในหัวตารางเฉพาะตอนเต็มจอ, ย้าย CSS `.bd-tabs--bar` ไป summary_menu.css ใช้ตัวแปร `--bd-bar-*` (Dashboard โทนน้ำเงิน รองรับ dark), v=20261222_02; คู่มือ dashboard.md/summary.md; เทสต์ใหม่ 1 ข้อ + ปรับ 1 ข้อ; ทดสอบ JS จริงด้วย headless Edge ทั้งสองทาง; php artisan test 197 ผ่าน 5 ไม่ผ่าน (baseline เดิม)
+
+## 2026-12-22 — สีพื้นหลังหัวหน้า Summary = Dashboard และเปลี่ยนสี Item Master
+- **คำขอ**: หน้า Summary (OVERVIEW / VET / NON VET / FIX ASSET / EXPENSE) ใช้สีพื้นหลังเดียวกับหน้า Dashboard และเปลี่ยนสีพื้นหลังหน้า Item Master ให้ต่างจาก Dashboard สวยงาม ชัดเจน
+- **Flow**: none — ปรับ CSS (ทำในหน้านี้)
+- **การตัดสินใจ**: Summary ใช้ gradient กรมท่า→น้ำเงินของ Dashboard (รวมหน้าแรกของ Summary ด้วย เพราะใช้หัวเดียวกัน) สีเน้นภายในหน้ายังเป็นเขียวอมฟ้าเหมือนเดิม; Item Master ใช้ม่วงเข้ม (violet) ทั้ง light/flat/dark และสีแท็บที่เลือก
+- **ผลลัพธ์**: commit "fix(summary): keep fullscreen between Summary and Dashboard, match header colours, refresh manual" — summary.css เปลี่ยน --sm-hero/--sm-hero-flat, admin_item_master.css เปลี่ยน .im-hero และ --im-accent, v=20261222_03; ภาพหน้าจอ headless Edge ตรวจแล้ว; เทสต์ที่เกี่ยวข้องผ่าน

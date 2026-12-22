@@ -47,17 +47,18 @@ body.theme-dark {
     --sm-watch-text: #fde68a;
 }
 
-/* Deep teal sets the Summary pages apart from the navy Dashboard; white text stays well above 4.5:1 */
+/* The header uses the Dashboard's navy-to-blue (dashboard.css .dashboard-hero-header), since the Dashboard
+   is the first Summary menu; white text stays well above 4.5:1. Accents inside the pages stay teal. */
 :root {
-    --sm-hero: linear-gradient(135deg, #042f2e 0%, #115e59 55%, #0f766e 100%);
-    --sm-hero-flat: #115e59;
+    --sm-hero: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
+    --sm-hero-flat: #1e3a8a;
     --sm-accent: #0f766e;
     --sm-accent-soft: #ccfbf1;
 }
 
 body.theme-dark {
-    --sm-hero: linear-gradient(135deg, #021716 0%, #073b38 60%, #0f4f4b 100%);
-    --sm-hero-flat: #073b38;
+    --sm-hero: linear-gradient(135deg, #020617 0%, #0f172a 65%, #1e293b 100%);
+    --sm-hero-flat: #0f172a;
     --sm-accent: #2dd4bf;
     --sm-accent-soft: #134e4a;
 }
@@ -411,32 +412,6 @@ body.theme-dark {
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
-/* The Summary menu in the bar: same buttons as the page header, drawn for a light surface. */
-.bd-tabs--bar {
-    flex-wrap: nowrap;
-    gap: 0.3rem;
-}
-
-.bd-tabs--bar .bd-tab {
-    padding: 0.25rem 0.75rem;
-    border-color: var(--sm-line);
-    color: var(--sm-text);
-    font-size: 0.78rem;
-    white-space: nowrap;
-}
-
-.bd-tabs--bar .bd-tab:hover,
-.bd-tabs--bar .bd-tab:focus-visible {
-    background: var(--sm-head);
-    color: var(--sm-accent);
-}
-
-.bd-tabs--bar .bd-tab.active {
-    background: var(--sm-accent);
-    border-color: var(--sm-accent);
-    color: var(--sm-surface); /* white on teal in light, navy on mint in dark: both above 4.5:1 */
-}
-
 .summary-fs-subtitle {
     font-size: 0.8rem;
     font-weight: 500;
@@ -480,10 +455,6 @@ body.theme-dark {
 
 /* Phones: the menu buttons wrap instead of pushing the bar wider than the screen. */
 @media (max-width: 575.98px) {
-    .bd-tabs--bar {
-        flex-wrap: wrap;
-    }
-
     #summary-report.is-fullscreen {
         padding: 0 0.75rem 1rem;
     }

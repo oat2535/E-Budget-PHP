@@ -6,7 +6,7 @@
     --im-border: #e5e7eb;
     --im-soft: #f8fafc;
     --im-hover: #f1f5f9;
-    --im-accent: #2563eb;
+    --im-accent: #6d28d9;
 }
 
 body.theme-dark .im-page {
@@ -15,20 +15,21 @@ body.theme-dark .im-page {
     --im-border: #334155;
     --im-soft: #0f172a;
     --im-hover: #1e293b;
-    --im-accent: #60a5fa;
+    --im-accent: #a78bfa;
 }
 
+/* Deep violet sets the ADMIN pages apart from the blue Summary / Dashboard; white text stays above 7:1 */
 .im-hero {
-    background: linear-gradient(135deg, #111827 0%, #1e3a8a 55%, #0e7490 100%);
+    background: linear-gradient(135deg, #2e1065 0%, #5b21b6 55%, #7c3aed 100%);
     padding-bottom: 4.25rem !important;
 }
 
 body.theme-flat .im-hero {
-    background: #1e3a8a;
+    background: #5b21b6;
 }
 
 body.theme-dark .im-hero {
-    background: linear-gradient(135deg, #020617 0%, #0f172a 65%, #1e293b 100%);
+    background: linear-gradient(135deg, #12052e 0%, #2e1065 65%, #3b0764 100%);
 }
 
 .im-eyebrow {
