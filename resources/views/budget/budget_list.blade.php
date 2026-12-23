@@ -9,6 +9,20 @@
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/jsuites/jsuites.css') }}" type="text/css" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}">
 <style>
+    /* Deep teal sets Budget List apart from Add Budget (blue-violet), Summary / Dashboard (navy-blue)
+       and Item Master (violet). White text stays above 4.5:1 across the gradient. */
+    .bl-hero {
+        background: linear-gradient(135deg, #042f2e 0%, #0f766e 55%, #0d9488 100%);
+    }
+
+    body.theme-flat .bl-hero {
+        background: #0f766e;
+    }
+
+    body.theme-dark .bl-hero {
+        background: linear-gradient(135deg, #021716 0%, #042f2e 60%, #134e4a 100%);
+    }
+
     /* ==========================================================================
        E-Budget Specific Custom Badges (Matching Original Reference)
        ========================================================================== */
@@ -329,7 +343,7 @@
 @endsection
 
 @section('content')
-<header class="page-header page-header-dark bg-gradient-primary-to-secondary pb-10">
+<header class="page-header page-header-dark bl-hero pb-10">
     <div class="container-fluid px-4">
         <div class="page-header-content pt-4">
             <div class="row align-items-center justify-content-between">

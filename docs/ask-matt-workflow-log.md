@@ -397,3 +397,39 @@
 - **Flow**: none — ปรับ CSS (ทำในหน้านี้)
 - **การตัดสินใจ**: ปุ่มที่เลือกอยู่ในแถบเต็มจอของทุกหน้าใช้น้ำเงิน Dashboard (#1e3a8a, ธีมมืด #93c5fd) แทนเขียวอมฟ้า
 - **ผลลัพธ์**: commit "style(summary): use the Dashboard blue for the current fullscreen menu button" — summary_menu.css กำหนด --bd-bar-accent / --bd-bar-on-accent ที่ :root และ theme-dark (ใช้ร่วมกันทุกหน้า), dashboard.css เอาค่าซ้ำออก, v=20261222_04; ภาพหน้าจอเต็มจอ light/dark ตรวจแล้ว; เทสต์ที่เกี่ยวข้องผ่าน
+
+## 2026-12-23 — Add Budget: หน้าแรกการ์ด 3 กลุ่ม + แถบปุ่ม 2 ชั้น + เมนูซ้ายลิงก์เดียว
+- **คำขอ**: ยุบเมนูย่อยใต้ Add Budget มาเป็นปุ่ม/การ์ดในหน้า Add Budget หน้าเดียวคล้ายหน้า Summary ออกแบบ UX/UI ให้สวย เป็นระเบียบ เห็นชัด
+- **Flow**: grill-with-docs (AskUserQuestion) → implement → tdd → inline review (Standards + Spec) ทำในหน้านี้
+- **การตัดสินใจ**: หน้าแรกเป็นการ์ดแยก 3 กลุ่ม (MANPOWER / FIX ASSET / OTHER EXPENSE), ทุกฟอร์มมีแถบปุ่ม 2 ชั้น (กลุ่ม + ฟอร์มในกลุ่ม + ปุ่ม "ทุกเมนู"), เมนูซ้ายเหลือลิงก์เดียวไป `/add_budget`; ข้อมูลเมนูไว้ที่เดียวใน `App\Support\AddBudgetMenu`; Budget Plan ยังซ่อน; GL Actual Template แสดงเฉพาะผู้มีสิทธิ์
+- **ผลลัพธ์**: commit `f9869e8` feat(add-budget): replace the sidebar submenu with an Add Budget landing page and header menus — route `budget_add_home`, `BudgetCreateController::home()`, view หน้าแรก + partial แถบ 2 ชั้นใน 13 ฟอร์ม, `add_budget.css` (`v=20261223_01`), ลบ collapse JS ของเมนูซ้าย, ปรับคู่มือ 5 หัวข้อ + `config/manual.php`; `AddBudgetMenuTest` 5 ข้อผ่าน, ชุดเทสต์ทั้งหมด 202 ผ่าน / 5 ล้มเหลวเท่าข้อเดิมที่มีอยู่ก่อน
+
+## 2026-12-23 — Add Budget: ปุ่มกลุ่มหน้าแรกกดแล้วไม่มีผล + ไอคอนหัวฟอร์มให้ตรงกับการ์ด
+- **คำขอ**: หน้าแรก Add Budget กดปุ่ม MANPOWER / FIX ASSET / OTHER EXPENSE แล้วไม่มีอะไรเกิดขึ้น และไอคอนหน้าชื่อฟอร์มต้องการให้เหมือนไอคอนการ์ดในหน้าแรก
+- **Flow**: diagnosing-bugs → tdd → inline review (Standards + Spec) ทำในหน้านี้
+- **การตัดสินใจ**: สาเหตุ: ปุ่มเป็นลิงก์ #anchor แต่บนจอใหญ่การ์ดทั้งหมดอยู่ในจอแล้ว (scroll สูงสุด = 0) จึงไม่เลื่อน → เปลี่ยนเป็นปุ่มกรองกลุ่ม + ปุ่ม `ทั้งหมด` โดยเก็บค่าใน URL hash (รีโหลด/ย้อนกลับยังจำ, ไม่มี JS ก็ยังเป็นลิงก์กระโดด); ไอคอนหัวฟอร์มดึงจาก `AddBudgetMenu::icon()` ที่เดียวกับการ์ด
+- **ผลลัพธ์**: commit `f9869e8` feat(add-budget): replace the sidebar submenu with an Add Budget landing page and header menus — `add_budget.js` ใหม่, `add_budget.css` `v=20261223_02`, ไอคอน 13 ฟอร์ม, คู่มือเริ่มต้นใช้งาน; AddBudgetMenuTest 6 ข้อผ่าน, ทั้งชุด 203 ผ่าน / 5 ล้มเหลวเท่าข้อเดิม
+
+## 2026-12-23 — Add Budget: หน้าแรกยังไม่เลือกกลุ่ม + ปุ่มกลุ่มคนละสี
+- **คำขอ**: เข้าหน้า Add Budget ครั้งแรกให้ยังไม่แสดงการ์ด แต่แสดงข้อความให้กดปุ่มกลุ่มด้านบน กดปุ่มแล้วแสดงเมนูย่อย (การ์ด) ของกลุ่มนั้น และปุ่มแต่ละกลุ่มใช้สีพื้นหลังต่างกัน
+- **Flow**: inline (ตัดสินใจตามค่ามาตรฐาน) → tdd → inline review (Standards + Spec) ทำในหน้านี้
+- **การตัดสินใจ**: เลือกกลุ่มด้วย `?group={key}` ฝั่ง server (ไม่ต้องใช้ JS, ไม่มีการกะพริบ, รีโหลด/ย้อนกลับ/แชร์ลิงก์ได้) แทนตัวกรอง hash เดิม → ลบ `add_budget.js` และปุ่ม `ทั้งหมด`; สีปุ่ม MANPOWER `#b45309`, FIX ASSET `#047857`, OTHER EXPENSE `#b91c1c` (ตัวอักษรขาวผ่าน 4.5:1) ปุ่มที่เลือกเป็นสีขาว ขอบสีกลุ่ม; ใช้สีเดียวกันในแถบปุ่มของหน้าฟอร์ม
+- **ผลลัพธ์**: commit `f9869e8` feat(add-budget): replace the sidebar submenu with an Add Budget landing page and header menus — `add_budget.css` `v=20261223_03`, คู่มือ 5 หัวข้อปรับเป็น "กดปุ่มกลุ่ม แล้วเลือกการ์ด"; AddBudgetMenuTest 8 ข้อผ่าน
+
+## 2026-12-23 — Add Budget: เมนูย่อยเป็นแถบปุ่มแทนการ์ด
+- **คำขอ**: กดปุ่มกลุ่มในหน้า Add Budget แล้วให้แสดงเมนูย่อยเป็นแถบปุ่ม (แบบหน้าฟอร์ม) ไม่ต้องแสดงเป็นการ์ดแยก
+- **Flow**: inline → tdd → inline review (Standards + Spec) ทำในหน้านี้
+- **การตัดสินใจ**: เลือกกลุ่มแล้วแถวที่ 2 ในหัวหน้าแสดงปุ่มฟอร์มพร้อมไอคอน (มาร์กอัป `.ab-forms` เดียวกับหน้าฟอร์ม) ส่วนการ์ดด้านล่างเหลือข้อความ "เลือกเอกสารในกลุ่ม … จากแถบด้านบน"; ลบ CSS การ์ด/หัวกลุ่มที่ไม่ใช้แล้ว
+- **ผลลัพธ์**: commit `f9869e8` feat(add-budget): replace the sidebar submenu with an Add Budget landing page and header menus — `add_budget.css` `v=20261223_04`, คู่มือเปลี่ยนคำว่า "การ์ด" เป็น "แถบ"; AddBudgetMenuTest 7 ข้อผ่าน, ทั้งชุด 204 ผ่าน / 5 ล้มเหลวเท่าข้อเดิม
+
+## 2026-12-23 — ลบปุ่ม "ทุกเมนู", ลบการ์ดหน้าแรก Summary, ปุ่มที่เลือกเป็นสีเหลืองอำพัน
+- **คำขอ**: นำปุ่ม `ทุกเมนู` ออก, หน้าแรก Summary เอาการ์ดเมนูออก, ปุ่มเมนูด้านบนที่ถูกกดให้สีพื้นหลังชัดเจนอ่านง่าย
+- **Flow**: inline → AskUserQuestion (สีและขอบเขต) → tdd → inline review (Standards + Spec) ทำในหน้านี้
+- **การตัดสินใจ**: ปุ่มที่เลือกสีเหลืองอำพัน `#fbbf24` ตัวอักษร `#0f172a` (ตัวแปร `--bd-tab-current` / `--bd-tab-on-current` ใน `summary_menu.css`) ใช้กับ Summary + Dashboard + แถบฟอร์ม Add Budget; ปุ่มกลุ่ม Add Budget คงสีส้ม/เขียว/แดง; แถบเต็มจอคงสีน้ำเงิน Dashboard; ปุ่มที่ไม่ได้เลือกมีพื้นขาวโปร่งแสง; หน้าแรก Summary เหลือข้อความ "ยังไม่ได้เลือกเมนู"; ลบ `--bd-tab-active` ที่ไม่ใช้แล้ว
+- **ผลลัพธ์**: commit `f9869e8` feat(add-budget): replace the sidebar submenu with an Add Budget landing page and header menus — `summary_menu.css` `v=20261223_01`, `summary.css` `v=20261223_01`, `dashboard.css` `v=20261223_01`, `add_budget.css` `v=20261223_05`; คู่มือ summary.md + getting-started.md; ทั้งชุด 205 ผ่าน / 5 ล้มเหลวเท่าข้อเดิม
+
+## 2026-12-23 — Budget List: หัวหน้าสีเขียวน้ำทะเล (teal)
+- **คำขอ**: เปลี่ยนสีพื้นหลังหัวหน้า Budget List ให้สวยงามชัดเจน ไม่ซ้ำกับหน้า Add Budget
+- **Flow**: none (เปลี่ยนสีเล็กน้อย) → tdd → inline review ทำในหน้านี้
+- **การตัดสินใจ**: ใช้ teal ไล่สี `#042f2e → #0f766e → #0d9488` (Flat `#0f766e`, มืด `#021716 → #042f2e → #134e4a`) ไม่ซ้ำกับ Add Budget (น้ำเงิน-ม่วง), Summary/Dashboard (กรมท่า-น้ำเงิน), Item Master (ม่วง); ใส่ไว้ใน `<style>` inline ของ budget_list.blade.php ที่มีอยู่แล้ว จึงไม่ต้อง bump version
+- **ผลลัพธ์**: commit style(budget-list): give the Budget List header its own teal colour — เทสต์ `test_budget_list_header_has_its_own_teal_colour` ผ่าน

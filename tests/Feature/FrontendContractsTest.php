@@ -76,6 +76,15 @@ class FrontendContractsTest extends TestCase
         $response->assertSee('glatDocumentDetailModal');
     }
 
+    public function test_budget_list_header_has_its_own_teal_colour(): void
+    {
+        $html = $this->actingAs($this->getTestUser())->get('/')->assertOk()->getContent();
+
+        // Not the blue-violet gradient of the Add Budget forms.
+        $this->assertMatchesRegularExpression('/<header class="page-header page-header-dark bl-hero pb-10">/', $html);
+        $this->assertMatchesRegularExpression('/\.bl-hero\s*\{\s*background:\s*linear-gradient\(135deg, #042f2e 0%, #0f766e 55%, #0d9488 100%\);/', $html);
+    }
+
     public function test_budget_add_contains_jspreadsheet_container(): void
     {
         $response = $this->actingAs($this->getTestUser())->get('/add');
