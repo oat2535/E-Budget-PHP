@@ -4,6 +4,8 @@
 @section('title', 'Add Budget - Renovate')
 
 @section('extra_css')
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261223_01" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/add_budget.css') }}?v=20261223_05" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/jexcel/jexcel.css') }}" type="text/css" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/jsuites/jsuites.css') }}" type="text/css" />
 <link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}">
@@ -65,9 +67,10 @@
             <div class="row align-items-center justify-content-between">
                 <div class="col-auto mt-4">
                     <h1 class="page-header-title">
-                        <div class="page-header-icon"><i data-feather="home"></i></div>
+                        <div class="page-header-icon"><i data-feather="{{ \App\Support\AddBudgetMenu::icon('budget_add_renovate') }}"></i></div>
                         Renovate (ปรับปรุง)
                     </h1>
+                    @include('budget.partials.add_budget_menu')
                 </div>
             </div>
         </div>

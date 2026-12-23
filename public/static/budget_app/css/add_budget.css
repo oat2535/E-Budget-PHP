@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Add Budget: landing page cards (add_budget_home) and the two-row menu under
+   each form's title (partials/add_budget_menu). Group colours follow the old
+   sidebar groups: Manpower amber, Fix Asset green, Other Expense red, set as
+   --ab-group on .ab-group--{key}. The group buttons reuse .bd-tab
+   (summary_menu.css); their current button's text takes the header blue.
+   ========================================================================== */
+
+.ab-group--manpower { --ab-group: #d97706; --ab-group-soft: #fef3c7; }
+.ab-group--fix-asset { --ab-group: #059669; --ab-group-soft: #d1fae5; }
+.ab-group--other-expense { --ab-group: #dc2626; --ab-group-soft: #fee2e2; }
+
+body.theme-dark .ab-group--manpower { --ab-group: #fbbf24; --ab-group-soft: rgba(251, 191, 36, 0.14); }
+body.theme-dark .ab-group--fix-asset { --ab-group: #34d399; --ab-group-soft: rgba(52, 211, 153, 0.14); }
+body.theme-dark .ab-group--other-expense { --ab-group: #f87171; --ab-group-soft: rgba(248, 113, 113, 0.14); }
+
+.page-header .bd-tab:hover,
+.page-header .bd-tab:focus {
+    text-decoration: none;
+}
+
+/* Group buttons (landing page and form menu): each group in its own colour, deep enough
+   for white text (above 4.5:1). The current one turns white with the group colour as text and ring. */
+.ab-tab--manpower { --ab-tab: #b45309; }
+.ab-tab--fix-asset { --ab-tab: #047857; }
+.ab-tab--other-expense { --ab-tab: #b91c1c; }
+
+.page-header .ab-tab {
+    background: var(--ab-tab);
+    border-color: var(--ab-tab);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
+.page-header .ab-tab:hover,
+.page-header .ab-tab:focus-visible {
+    background: var(--ab-tab);
+    color: #fff;
+    filter: brightness(1.12);
+}
+
+.page-header .ab-tab.active {
+    background: #fff;
+    border-color: #fff;
+    color: var(--ab-tab);
+    box-shadow: 0 0 0 3px var(--ab-tab), 0 4px 12px rgba(15, 23, 42, 0.3);
+    filter: none;
+}
+
+/* --- Landing page ------------------------------------------------------- */
+.ab-home {
+    --ab-text: #1f2937;
+    --ab-muted: #6b7280;
+    --ab-line: #e5e7eb;
+    --ab-surface: #ffffff;
+}
+
+body.theme-dark .ab-home {
+    --ab-text: #e5e7eb;
+    --ab-muted: #9ca3af;
+    --ab-line: #334155;
+    --ab-surface: transparent;
+}
+
+/* --- Two-row menu under a form's title ------------------------------------ */
+.ab-menu {
+    margin-top: 0.9rem;
+}
+
+.ab-forms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+    padding: 0.35rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.1);
+    width: fit-content;
+    max-width: 100%;
+}
+
+.ab-form {
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ab-form:hover,
+.ab-form:focus-visible {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+/* The current form: amber, like the current Summary menu button (summary_menu.css). */
+/* Landing page forms row: each form with its icon. */
+.ab-form svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-right: 0.35rem;
+    vertical-align: -0.15em;
+}
+
+.ab-form.active {
+    background: var(--bd-tab-current);
+    color: var(--bd-tab-on-current);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3);
+}
+
+/* --- Landing page before a group is picked ------------------------------ */
+.ab-empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: var(--ab-muted);
+}
+
+.ab-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: 0.75rem;
+    border-radius: 999px;
+    background: rgba(0, 97, 242, 0.1);
+    color: #0061f2;
+}
+
+.ab-empty-icon svg {
+    width: 1.6rem;
+    height: 1.6rem;
+}
+
+.ab-empty-title {
+    margin-bottom: 0.4rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ab-text);
+}
+
+.ab-empty-text {
+    margin: 0;
+    line-height: 2;
+}
+
+.ab-empty-chip {
+    display: inline-block;
+    margin: 0 0.15rem;
+    padding: 0.05rem 0.6rem;
+    border-radius: 999px;
+    background: var(--ab-tab);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+body.theme-dark .ab-empty-icon {
+    background: rgba(96, 165, 250, 0.15);
+    color: #93c5fd;
+}

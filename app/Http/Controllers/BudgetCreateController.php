@@ -23,6 +23,7 @@ use App\Models\VetManpower;
 use App\Services\BudgetRoleService;
 use App\Services\BudgetService;
 use App\Services\DashboardService;
+use App\Support\AddBudgetMenu;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -44,6 +45,20 @@ class BudgetCreateController extends Controller
         'Renovate' => 'งานปรับปรุง',
         'Software' => 'ซอฟต์แวร์',
     ];
+
+    /** Add Budget landing page: the forms as cards in three groups (App\Support\AddBudgetMenu). */
+    public function home(Request $request): View|RedirectResponse
+    {
+        if (BudgetRoleService::isExecutiveViewOnlyUser($request) || BudgetRoleService::isViewOnlyUser($request)) {
+            return redirect()->route('budget_list');
+        }
+
+        // ?group={key} picks the group whose forms are listed; none (or an unknown key) shows the prompt to pick one.
+        $groups = AddBudgetMenu::groups(BudgetRoleService::canAccessGlActualTemplate($request));
+        $current = collect($groups)->firstWhere('key', (string) $request->query('group'));
+
+        return view('budget.add_budget_home', ['groups' => $groups, 'current' => $current]);
+    }
 
     public function vetManpower(Request $request): View|JsonResponse|RedirectResponse
     {

@@ -33,7 +33,7 @@ return [
             'icon' => 'compass',
             'file' => 'getting-started.md',
             'audience' => 'all',
-            'routes' => [],
+            'routes' => ['budget_add_home'],
         ],
         [
             'id' => 'budget-list',

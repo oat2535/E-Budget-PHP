@@ -34,6 +34,7 @@ Route::middleware('auth')->group(function () {
 
     // Budget Create & Mutation routes (protected by not_frozen middleware)
     Route::middleware('not_frozen')->group(function () {
+        Route::get('/add_budget', [BudgetCreateController::class, 'home'])->name('budget_add_home');
         Route::match(['get', 'post'], '/add', [BudgetCreateController::class, 'vetManpower'])->name('budget_add');
         Route::match(['get', 'post'], '/add_non_vet', [BudgetCreateController::class, 'nonVetManpower'])->name('budget_add_non_vet');
         Route::match(['get', 'post'], '/add_adjustment', [BudgetCreateController::class, 'positionAdjustment'])->name('budget_add_adjustment');

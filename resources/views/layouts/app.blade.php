@@ -182,68 +182,11 @@
         </a>
         
         @if($can_add_budget)
-        @php
-            $isAddActive = request()->routeIs('budget_add*');
-            $isManpowerActive = request()->routeIs('budget_add', 'budget_add_non_vet', 'budget_add_adjustment');
-            $isFixAssetActive = request()->routeIs('budget_add_medical_equipment', 'budget_add_computer_equipment', 'budget_add_furniture', 'budget_add_tools_equipment', 'budget_add_car', 'budget_add_renovate', 'budget_add_software');
-            $isGlActive = request()->routeIs('budget_add_gl_entry', 'budget_add_revenue', 'budget_add_budget_plan', 'budget_add_gl_actual_template');
-        @endphp
-        <a id="addBudgetToggle" class="nav-link {{ $isAddActive ? '' : 'collapsed' }}" href="javascript:void(0);" aria-expanded="{{ $isAddActive ? 'true' : 'false' }}" aria-controls="collapseAddBudget">
+        {{-- One link: the landing page lists every form, and each form has a menu to switch (App\Support\AddBudgetMenu). --}}
+        <a class="nav-link {{ request()->routeIs('budget_add*') ? 'active' : '' }}" href="{{ route('budget_add_home') }}">
             <div class="nav-link-icon"><i data-feather="plus-circle"></i></div>
             Add Budget
-            <div class="sidenav-collapse-arrow"><i data-feather="chevron-down"></i></div>
         </a>
-        <div class="eb-collapse {{ $isAddActive ? 'eb-collapse-open' : '' }}" id="collapseAddBudget">
-            <div>
-            <nav class="sidenav-menu-nested nav">
-                <a id="manpowerGroupToggle" class="nav-link px-3 py-2 small fw-bold text-warning text-uppercase {{ $isManpowerActive ? '' : 'collapsed' }}" href="javascript:void(0);" aria-expanded="{{ $isManpowerActive ? 'true' : 'false' }}" aria-controls="collapseManpowerGroup">
-                    Manpower
-                    <div class="sidenav-collapse-arrow"><i data-feather="chevron-down" style="width: 14px; height: 14px;"></i></div>
-                </a>
-                <div class="eb-collapse {{ $isManpowerActive ? 'eb-collapse-open' : '' }}" id="collapseManpowerGroup">
-                <div>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add') ? 'active' : '' }}" href="{{ route('budget_add') }}">VET Manpower</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_non_vet') ? 'active' : '' }}" href="{{ route('budget_add_non_vet') }}">NON VET Manpower</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_adjustment') ? 'active' : '' }}" href="{{ route('budget_add_adjustment') }}">Position Adjustment</a>
-                </div>
-                </div>
-
-                <a id="otherExpensesGroupToggle" class="nav-link px-3 py-2 mt-2 small fw-bold text-success text-uppercase {{ $isFixAssetActive ? '' : 'collapsed' }}" href="javascript:void(0);" aria-expanded="{{ $isFixAssetActive ? 'true' : 'false' }}" aria-controls="collapseOtherExpensesGroup">
-                    Fix Asset
-                    <div class="sidenav-collapse-arrow"><i data-feather="chevron-down" style="width: 14px; height: 14px;"></i></div>
-                </a>
-                <div class="eb-collapse {{ $isFixAssetActive ? 'eb-collapse-open' : '' }}" id="collapseOtherExpensesGroup">
-                <div>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_medical_equipment') ? 'active' : '' }}" href="{{ route('budget_add_medical_equipment') }}">Medical Equipment</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_computer_equipment') ? 'active' : '' }}" href="{{ route('budget_add_computer_equipment') }}">Computer Equipment</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_furniture') ? 'active' : '' }}" href="{{ route('budget_add_furniture') }}">Furniture</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_tools_equipment') ? 'active' : '' }}" href="{{ route('budget_add_tools_equipment') }}">Tools & Equipment</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_car') ? 'active' : '' }}" href="{{ route('budget_add_car') }}">CAR</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_renovate') ? 'active' : '' }}" href="{{ route('budget_add_renovate') }}">Renovate</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_software') ? 'active' : '' }}" href="{{ route('budget_add_software') }}">Software</a>
-                </div>
-                </div>
-
-                <a id="generalLedgerGroupToggle" class="nav-link px-3 py-2 mt-2 small fw-bold text-danger text-uppercase {{ $isGlActive ? '' : 'collapsed' }}" href="javascript:void(0);" aria-expanded="{{ $isGlActive ? 'true' : 'false' }}" aria-controls="collapseGeneralLedgerGroup">
-                    OTHER EXPENSE
-                    <div class="sidenav-collapse-arrow"><i data-feather="chevron-down" style="width: 14px; height: 14px;"></i></div>
-                </a>
-                <div class="eb-collapse {{ $isGlActive ? 'eb-collapse-open' : '' }}" id="collapseGeneralLedgerGroup">
-                <div>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_gl_entry') ? 'active' : '' }}" href="{{ route('budget_add_gl_entry') }}">EXPENSE</a>
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_revenue') ? 'active' : '' }}" href="{{ route('budget_add_revenue') }}">Revenue</a>
-                @if($can_access_gl_actual_template)
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_gl_actual_template') ? 'active' : '' }}" href="{{ route('budget_add_gl_actual_template') }}">GL Actual Template</a>
-                @endif
-                {{-- Budget Plan - Back Office hidden from the sidebar for now (requested); page/route/code left intact, still reachable by direct URL. --}}
-                {{-- 
-                <a class="nav-link ps-4 {{ request()->routeIs('budget_add_budget_plan') ? 'active' : '' }}" href="{{ route('budget_add_budget_plan') }}">Budget Plan - Back Office (แผนงบประมาณประจำปี)</a>
-                 --}}
-                </div>
-                </div>
-            </nav>
-            </div>
-        </div>
         @endif
 
         @if($is_privileged_user)
@@ -318,24 +261,6 @@
                 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
                     if (localStorage.getItem('app-theme') === 'auto') updateTheme('auto');
                 });
-
-                // Sidenav collapse (used by "Add Budget" and its Manpower/Other
-                // Expenses/General Ledger sub-groups): deliberately NOT using
-                // Bootstrap's data-bs-toggle="collapse" here.
-                function bindSidenavCollapseToggle(toggleId, panelId) {
-                    const toggle = document.getElementById(toggleId);
-                    const panel = document.getElementById(panelId);
-                    if (!toggle || !panel) return;
-                    toggle.addEventListener('click', () => {
-                        const isOpen = panel.classList.toggle('eb-collapse-open');
-                        toggle.classList.toggle('collapsed', !isOpen);
-                        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-                    });
-                }
-                bindSidenavCollapseToggle('addBudgetToggle', 'collapseAddBudget');
-                bindSidenavCollapseToggle('manpowerGroupToggle', 'collapseManpowerGroup');
-                bindSidenavCollapseToggle('otherExpensesGroupToggle', 'collapseOtherExpensesGroup');
-                bindSidenavCollapseToggle('generalLedgerGroupToggle', 'collapseGeneralLedgerGroup');
             });
 
             function confirmLogout() {

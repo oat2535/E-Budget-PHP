@@ -1,7 +1,7 @@
 /* ==========================================================================
    Summary menu buttons (partials/summary_menu), shared by the Summary pages
-   and the Dashboard. A page header can set --bd-tab-active to colour the
-   active button's text to match its own background. The fullscreen bar copy
+   and the Dashboard, and by Add Budget (add_budget.css). In a page header the
+   current button is amber (--bd-tab-current / --bd-tab-on-current). The fullscreen bar copy
    (.bd-tabs--bar) is drawn for a light surface. Its current button uses the
    Dashboard blue on every page (--bd-bar-accent / --bd-bar-on-accent below);
    a page may set --bd-bar-line, --bd-bar-text and --bd-bar-hover to match its
@@ -13,10 +13,16 @@
     gap: 0.4rem;
 }
 
+:root {
+    --bd-tab-current: #fbbf24;    /* amber: stands out on every blue / navy page header */
+    --bd-tab-on-current: #0f172a; /* navy on amber: above 10:1 */
+}
+
 .bd-tab {
     padding: 0.3rem 0.9rem;
     border: 1px solid rgba(255, 255, 255, 0.35);
     border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
     color: rgba(255, 255, 255, 0.85);
     font-size: 0.82rem;
     font-weight: 600;
@@ -26,14 +32,15 @@
 
 .bd-tab:hover,
 .bd-tab:focus-visible {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.22);
     color: #fff;
 }
 
 .bd-tab.active {
-    background: #fff;
-    border-color: #fff;
-    color: var(--bd-tab-active, var(--sm-hero-flat, #115e59));
+    background: var(--bd-tab-current);
+    border-color: var(--bd-tab-current);
+    color: var(--bd-tab-on-current);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3);
 }
 
 /* Dashboard blue (dashboard.css .dashboard-hero-header) for the current button in a fullscreen bar. */

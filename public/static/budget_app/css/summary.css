@@ -284,69 +284,39 @@ body.theme-dark {
     }
 }
 
-/* Summary landing page: one card per menu */
-.summary-home-hint {
+/* Summary landing page: no figures, no cards; a prompt to pick a menu button in the header. */
+.summary-home-empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
     color: var(--sm-muted);
-    font-weight: 600;
 }
 
-.summary-home-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    height: 100%;
-    padding: 1rem 1.1rem;
-    border: 1px solid var(--sm-line);
-    border-radius: 0.6rem;
-    background: var(--sm-surface);
-    color: var(--sm-text);
-    text-decoration: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.summary-home-card:hover,
-.summary-home-card:focus-visible {
-    border-color: var(--sm-accent);
-    box-shadow: 0 0.35rem 1rem rgba(15, 118, 110, 0.18);
-    color: var(--sm-text);
-    transform: translateY(-2px);
-}
-
-.summary-home-icon {
+.summary-home-empty-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 0.5rem;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: 0.75rem;
+    border-radius: 999px;
     background: var(--sm-accent-soft);
     color: var(--sm-accent);
 }
 
-.summary-home-icon svg {
-    width: 1.1rem;
-    height: 1.1rem;
+.summary-home-empty-icon svg {
+    width: 1.6rem;
+    height: 1.6rem;
 }
 
-.summary-home-title {
+.summary-home-empty-title {
+    margin-bottom: 0.4rem;
+    color: var(--sm-text);
+    font-size: 1.15rem;
     font-weight: 700;
-    letter-spacing: 0.02em;
 }
 
-.summary-home-text {
-    color: var(--sm-muted);
-    font-size: 0.82rem;
-    line-height: 1.45;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .summary-home-card {
-        transition: none;
-    }
-
-    .summary-home-card:hover {
-        transform: none;
-    }
+.summary-home-empty-text {
+    margin: 0;
 }
 
 /* --- Filter card: right-hand column (Overview notes, then the enter-fullscreen button) ---
