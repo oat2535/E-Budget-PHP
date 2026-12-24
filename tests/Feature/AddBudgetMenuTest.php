@@ -123,7 +123,8 @@ class AddBudgetMenuTest extends TestCase
                 $menu = '//header//nav[@data-ab-menu]';
                 $this->assertSame(1, $xpath->query($menu)->length, "{$item['route']}: one Add Budget menu in the header");
 
-                // Row 1: the three groups, this form's group current; each opens the group's first form.
+                // Row 1: the three groups, this form's group current; each opens the Add Budget page with that
+                // group picked and no form chosen yet (never a form on its own).
                 $groupLinks = $xpath->query($menu.'//*[@data-ab-row="groups"]//a[contains(concat(" ", @class, " "), " bd-tab ")]');
                 $this->assertSame(3, $groupLinks->length, "{$item['route']}: three group buttons");
                 foreach (['manpower', 'fix-asset', 'other-expense'] as $i => $key) {
@@ -131,7 +132,12 @@ class AddBudgetMenuTest extends TestCase
                 }
                 $current = $xpath->query($menu.'//*[@data-ab-row="groups"]//a[contains(concat(" ", @class, " "), " active ")]');
                 $this->assertSame(1, $current->length);
-                $this->assertSame(route($group['items'][0]['route']), $current->item(0)->getAttribute('href'), "{$item['route']}: its group is current");
+                $this->assertSame(route('budget_add_home', ['group' => $group['key']]), $current->item(0)->getAttribute('href'), "{$item['route']}: its group is current");
+                $this->assertSame(
+                    array_map(fn ($k) => route('budget_add_home', ['group' => $k]), ['manpower', 'fix-asset', 'other-expense']),
+                    array_map(fn ($a) => $a->getAttribute('href'), iterator_to_array($groupLinks)),
+                    "{$item['route']}: switching group opens the group's form row, not its first form"
+                );
 
                 // Row 2: every form of the group, this one marked as the current page.
                 $this->assertSame(array_map(fn ($i) => route($i['route']), $group['items']), $this->hrefs($xpath, $menu.'//*[@data-ab-row="forms"]//a'));

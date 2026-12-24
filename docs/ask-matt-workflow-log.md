@@ -433,3 +433,9 @@
 - **Flow**: none (เปลี่ยนสีเล็กน้อย) → tdd → inline review ทำในหน้านี้
 - **การตัดสินใจ**: ใช้ teal ไล่สี `#042f2e → #0f766e → #0d9488` (Flat `#0f766e`, มืด `#021716 → #042f2e → #134e4a`) ไม่ซ้ำกับ Add Budget (น้ำเงิน-ม่วง), Summary/Dashboard (กรมท่า-น้ำเงิน), Item Master (ม่วง); ใส่ไว้ใน `<style>` inline ของ budget_list.blade.php ที่มีอยู่แล้ว จึงไม่ต้อง bump version
 - **ผลลัพธ์**: commit style(budget-list): give the Budget List header its own teal colour — เทสต์ `test_budget_list_header_has_its_own_teal_colour` ผ่าน
+
+## 2026-12-24 — Add Budget: เปลี่ยนกลุ่มในหน้าฟอร์มแล้วไม่เปิดฟอร์มแรกเอง
+- **คำขอ**: อยู่ในฟอร์ม (เช่น VET Manpower) แล้วกดเปลี่ยนกลุ่มเป็น FIX ASSET ระบบเปิด Medical Equipment ให้เอง ต้องการให้แสดงหน้าว่างก่อน
+- **Flow**: none (แก้ลิงก์) → tdd → inline review ทำในหน้านี้
+- **การตัดสินใจ**: ปุ่มกลุ่มในแถบของหน้าฟอร์มลิงก์ไป `/add_budget?group={key}` (แถบฟอร์มของกลุ่ม + ข้อความ "เลือกเอกสารในกลุ่ม…") แทนฟอร์มแรกของกลุ่ม
+- **ผลลัพธ์**: commit fix(add-budget): switching group on a form opens the group's form row, not its first form — partial `add_budget_menu`, AddBudgetMenuTest, คู่มือเริ่มต้นใช้งาน; ทั้งชุด 206 ผ่าน / 5 ล้มเหลวเท่าข้อเดิม
