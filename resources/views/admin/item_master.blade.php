@@ -3,7 +3,10 @@
 @section('title', 'Item Master - E-Budget')
 
 @section('extra_css')
-<link rel="stylesheet" href="{{ asset('static/budget_app/css/admin_item_master.css') }}?v=20261222_03" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/summary_menu.css') }}?v=20261223_01" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/add_budget.css') }}?v=20261223_05" />
+<link rel="stylesheet" href="{{ asset('static/budget_app/vendor/tom-select/tom-select.bootstrap5.min.css') }}">
+<link rel="stylesheet" href="{{ asset('static/budget_app/css/admin_item_master.css') }}?v=20261225_02" />
 @endsection
 
 @section('content')
@@ -18,6 +21,35 @@
                         Item Master
                     </h1>
                     <div class="page-header-subtitle">รายการตำแหน่งและสินทรัพย์ที่ผู้ใช้เลือกในเอกสารงบประมาณ</div>
+                    {{-- Same two rows as the Add Budget menu: a group, then its sub-categories (admin_item_master.js
+                         switches them in the browser; the list is loaded once). VET is current on load. --}}
+                    @php
+                        $imGroups = collect(\App\Services\ItemMasterService::GROUPS)->values();
+                        $imFirst = $sub_categories[0] ?? null;
+                    @endphp
+                    <nav class="ab-menu" id="im-tabs" aria-label="หมวดย่อย">
+                        <div class="bd-tabs" data-im-row="groups">
+                            @foreach($imGroups as $group)
+                            @php $on = $imFirst && $imFirst['group'] === $group['key']; @endphp
+                            <button type="button" class="bd-tab ab-tab ab-tab--{{ $group['key'] }} {{ $on ? 'active' : '' }}"
+                                    data-group="{{ $group['key'] }}" aria-pressed="{{ $on ? 'true' : 'false' }}">{{ $group['label'] }}</button>
+                            @endforeach
+                        </div>
+                        @foreach($imGroups as $group)
+                        <div class="ab-forms ab-group--{{ $group['key'] }}" data-im-row="subs" data-group="{{ $group['key'] }}" role="tablist"
+                             aria-label="หมวดย่อย {{ $group['label'] }}" @if(! $imFirst || $imFirst['group'] !== $group['key']) hidden @endif>
+                            @foreach($sub_categories as $sub)
+                            @continue($sub['group'] !== $group['key'])
+                            @php $on = $imFirst && $imFirst['id'] === $sub['id']; @endphp
+                            <button type="button" class="ab-form im-sub {{ $on ? 'active' : '' }}" role="tab" data-sub="{{ $sub['id'] }}" title="{{ $sub['name'] }}"
+                                    aria-selected="{{ $on ? 'true' : 'false' }}" aria-controls="im-table">
+                                <i data-feather="{{ $sub['icon'] }}" aria-hidden="true"></i><span class="im-sub-label">{{ $sub['label'] }}</span>
+                                <span class="im-sub-count" data-count="{{ $sub['id'] }}">0</span>
+                            </button>
+                            @endforeach
+                        </div>
+                        @endforeach
+                    </nav>
                 </div>
                 <div class="col-12 col-xl-auto mt-3 mt-xl-0">
                     <button type="button" id="im-add" class="btn btn-light shadow-sm fw-semibold" disabled>
@@ -52,18 +84,6 @@
     </div>
 
     <div class="card shadow-sm mb-4 im-card">
-        <div class="card-header im-card-header">
-            <ul class="nav im-tabs" id="im-tabs" role="tablist">
-                @foreach($sub_categories as $sub)
-                <li class="nav-item" role="presentation">
-                    <button type="button" class="im-tab {{ $loop->first ? 'active' : '' }}" role="tab"
-                            data-sub="{{ $sub['id'] }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" aria-controls="im-table">
-                        {{ $sub['label'] }} <span class="im-tab-count" data-count="{{ $sub['id'] }}">0</span>
-                    </button>
-                </li>
-                @endforeach
-            </ul>
-        </div>
         <div class="card-body">
             <div class="im-toolbar">
                 <div class="input-group im-search">
@@ -108,9 +128,15 @@
                 <div class="row g-3">
                     <div class="col-md-5">
                         <label for="im-f-sub" class="form-label">หมวดย่อย <span class="text-danger">*</span></label>
+                        {{-- Tom Select (EbSelect) like the dropdowns on other pages, grouped as in the header menu. --}}
                         <select id="im-f-sub" name="sub_category_id" class="form-select">
-                            @foreach($sub_categories as $sub)
-                            <option value="{{ $sub['id'] }}" data-kind="{{ $sub['kind'] }}">{{ $sub['label'] }}</option>
+                            @foreach($imGroups as $group)
+                            <optgroup label="{{ $group['label'] }}">
+                                @foreach($sub_categories as $sub)
+                                @continue($sub['group'] !== $group['key'])
+                                <option value="{{ $sub['id'] }}" data-kind="{{ $sub['kind'] }}">{{ $sub['label'] }}</option>
+                                @endforeach
+                            </optgroup>
                             @endforeach
                         </select>
                         <div class="invalid-feedback" data-error="sub_category_id"></div>
@@ -195,5 +221,6 @@
 @endsection
 
 @section('extra_js')
-<script src="{{ asset('static/budget_app/js/admin_item_master.js') }}?v=20261221_03" defer></script>
+<script src="{{ asset('static/budget_app/vendor/tom-select/tom-select.complete.min.js') }}" defer></script>
+<script src="{{ asset('static/budget_app/js/admin_item_master.js') }}?v=20261225_02" defer></script>
 @endsection

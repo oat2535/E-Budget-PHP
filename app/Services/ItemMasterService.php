@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BudgetItemMaster;
 use App\Models\BudgetSubCategoryMaster;
+use App\Support\AddBudgetMenu;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -22,15 +23,21 @@ class ItemMasterService
 
     /** Sub-categories that hold their own items; position adjustments reuse the VET and NON VET items. */
     public const SUB_CATEGORIES = [
-        1 => ['category_id' => 1, 'kind' => self::KIND_VET],
-        2 => ['category_id' => 1, 'kind' => self::KIND_NON_VET],
-        4 => ['category_id' => 2, 'kind' => self::KIND_ASSET],
-        5 => ['category_id' => 2, 'kind' => self::KIND_ASSET],
-        6 => ['category_id' => 2, 'kind' => self::KIND_ASSET],
-        7 => ['category_id' => 2, 'kind' => self::KIND_ASSET],
-        8 => ['category_id' => 2, 'kind' => self::KIND_ASSET],
-        9 => ['category_id' => 2, 'kind' => self::KIND_ASSET],
-        10 => ['category_id' => 2, 'kind' => self::KIND_ASSET],
+        1 => ['category_id' => 1, 'kind' => self::KIND_VET, 'form' => 'budget_add'],
+        2 => ['category_id' => 1, 'kind' => self::KIND_NON_VET, 'form' => 'budget_add_non_vet'],
+        4 => ['category_id' => 2, 'kind' => self::KIND_ASSET, 'form' => 'budget_add_medical_equipment'],
+        5 => ['category_id' => 2, 'kind' => self::KIND_ASSET, 'form' => 'budget_add_computer_equipment'],
+        6 => ['category_id' => 2, 'kind' => self::KIND_ASSET, 'form' => 'budget_add_furniture'],
+        7 => ['category_id' => 2, 'kind' => self::KIND_ASSET, 'form' => 'budget_add_tools_equipment'],
+        8 => ['category_id' => 2, 'kind' => self::KIND_ASSET, 'form' => 'budget_add_car'],
+        9 => ['category_id' => 2, 'kind' => self::KIND_ASSET, 'form' => 'budget_add_renovate'],
+        10 => ['category_id' => 2, 'kind' => self::KIND_ASSET, 'form' => 'budget_add_software'],
+    ];
+
+    /** Page menu groups (the Add Budget groups) by category: row 1 of the Item Master menu. */
+    public const GROUPS = [
+        1 => ['key' => 'manpower', 'label' => 'MANPOWER'],
+        2 => ['key' => 'fix-asset', 'label' => 'FIX ASSET'],
     ];
 
     /**
@@ -64,10 +71,15 @@ class ItemMasterService
     {
         $names = BudgetSubCategoryMaster::whereIn('id', array_keys(self::SUB_CATEGORIES))->pluck('sub_category_name', 'id');
 
+        // label / icon: the Add Budget form that uses the sub-category (form), so both pages name it the same;
+        // name: the Thai master-data name.
         return array_map(fn (int $id) => [
             'id' => $id,
-            'label' => trim((string) ($names[$id] ?? "#{$id}")),
+            'label' => AddBudgetMenu::item(self::SUB_CATEGORIES[$id]['form'])['label'] ?? trim((string) ($names[$id] ?? "#{$id}")),
+            'name' => trim((string) ($names[$id] ?? '')),
+            'icon' => AddBudgetMenu::icon(self::SUB_CATEGORIES[$id]['form']),
             'kind' => self::SUB_CATEGORIES[$id]['kind'],
+            'group' => self::GROUPS[self::SUB_CATEGORIES[$id]['category_id']]['key'],
         ], array_keys(self::SUB_CATEGORIES));
     }
 

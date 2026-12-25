@@ -62,6 +62,54 @@ class AdminItemMasterTest extends TestCase
         $this->assertArrayHasKey('documents', $list[0]);
     }
 
+    public function test_sub_categories_are_picked_like_add_budget_group_then_sub_category(): void
+    {
+        $html = $this->actingAs($this->admin())->get('/admin/item-master')->assertOk()->getContent();
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $menu = '//header//nav[@id="im-tabs"]';
+
+        // Row 1: the group buttons in the Add Budget colours, MANPOWER current on load.
+        $groups = iterator_to_array($xpath->query($menu.'//*[@data-im-row="groups"]//button[@data-group]'));
+        $this->assertSame(['manpower', 'fix-asset'], array_map(fn ($b) => $b->getAttribute('data-group'), $groups));
+        $this->assertStringContainsString('ab-tab--manpower', $groups[0]->getAttribute('class'));
+        $this->assertStringContainsString('active', $groups[0]->getAttribute('class'));
+        $this->assertSame('true', $groups[0]->getAttribute('aria-pressed'));
+
+        // Row 2: one row of sub-category buttons per group; only the current group's row shows.
+        $subsOf = fn ($g) => array_map(fn ($b) => (int) $b->getAttribute('data-sub'), iterator_to_array($xpath->query($menu.'//*[@data-im-row="subs"][@data-group="'.$g.'"]//button[contains(@class, "ab-form")]')));
+        $this->assertSame([1, 2], $subsOf('manpower'));
+        $this->assertSame([4, 5, 6, 7, 8, 9, 10], $subsOf('fix-asset'));
+        $this->assertSame(0, $xpath->query($menu.'//*[@data-im-row="subs"][@data-group="manpower"][@hidden]')->length);
+        $this->assertSame(1, $xpath->query($menu.'//*[@data-im-row="subs"][@data-group="fix-asset"][@hidden]')->length);
+        $current = $xpath->query($menu.'//button[@aria-selected="true"]');
+        $this->assertSame(1, $current->length);
+        $this->assertSame('1', $current->item(0)->getAttribute('data-sub'));
+
+        // English names and icons, the same as the Add Budget forms (App\Support\AddBudgetMenu).
+        $forms = [1 => 'budget_add', 2 => 'budget_add_non_vet', 4 => 'budget_add_medical_equipment', 5 => 'budget_add_computer_equipment',
+            6 => 'budget_add_furniture', 7 => 'budget_add_tools_equipment', 8 => 'budget_add_car', 9 => 'budget_add_renovate', 10 => 'budget_add_software'];
+        $menuItems = collect(\App\Support\AddBudgetMenu::groups(true))->flatMap(fn ($g) => $g['items'])->keyBy('route');
+        foreach ($forms as $id => $route) {
+            $button = $xpath->query($menu.'//button[@data-sub="'.$id.'"]')->item(0);
+            $this->assertSame($menuItems[$route]['label'], trim($xpath->query('.//*[@class="im-sub-label"]', $button)->item(0)->textContent), "sub {$id}: English name");
+            $this->assertSame($menuItems[$route]['icon'], $xpath->query('.//i[@data-feather]', $button)->item(0)?->getAttribute('data-feather'), "sub {$id}: Add Budget icon");
+        }
+
+        // The modal's sub-category picker: grouped by MANPOWER / FIX ASSET with the same English names, on Tom Select like other pages.
+        $groupsInSelect = iterator_to_array($xpath->query('//select[@id="im-f-sub"]/optgroup'));
+        $this->assertSame(['MANPOWER', 'FIX ASSET'], array_map(fn ($g) => $g->getAttribute('label'), $groupsInSelect));
+        $this->assertSame(['VET Manpower', 'NON VET Manpower'], array_map(fn ($o) => trim($o->textContent), iterator_to_array($xpath->query('option', $groupsInSelect[0]))));
+        $this->assertSame(7, $xpath->query('option', $groupsInSelect[1])->length);
+        $this->assertStringContainsString('vendor/tom-select/tom-select.complete.min.js', $html);
+        $this->assertStringContainsString('vendor/tom-select/tom-select.bootstrap5.min.css', $html);
+
+        // Uses the shared header-menu styles of Add Budget.
+        $this->assertMatchesRegularExpression('#static/budget_app/css/summary_menu\.css\?v=\d{8}_\d{2}#', $html);
+        $this->assertMatchesRegularExpression('#static/budget_app/css/add_budget\.css\?v=\d{8}_\d{2}#', $html);
+    }
+
     public function test_non_vet_total_is_computed_and_unused_columns_are_zero(): void
     {
         $response = $this->create([

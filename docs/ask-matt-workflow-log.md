@@ -439,3 +439,15 @@
 - **Flow**: none (แก้ลิงก์) → tdd → inline review ทำในหน้านี้
 - **การตัดสินใจ**: ปุ่มกลุ่มในแถบของหน้าฟอร์มลิงก์ไป `/add_budget?group={key}` (แถบฟอร์มของกลุ่ม + ข้อความ "เลือกเอกสารในกลุ่ม…") แทนฟอร์มแรกของกลุ่ม
 - **ผลลัพธ์**: commit fix(add-budget): switching group on a form opens the group's form row, not its first form — partial `add_budget_menu`, AddBudgetMenuTest, คู่มือเริ่มต้นใช้งาน; ทั้งชุด 206 ผ่าน / 5 ล้มเหลวเท่าข้อเดิม
+
+## 2026-12-25 — Item Master: เลือกหมวดย่อยแบบแถบ 2 ชั้นเหมือน Add Budget
+- **คำขอ**: หน้า Item Master ส่วนเลือกหมวดย่อย ให้รูปแบบเหมือนหน้า Add Budget
+- **Flow**: inline → tdd → inline review (Standards + Spec) ทำในหน้านี้
+- **การตัดสินใจ**: ย้ายแท็บหมวดย่อยจากการ์ดขึ้นไปเป็นแถบ 2 ชั้นใต้ชื่อหน้า ชั้นบนปุ่มกลุ่ม `MANPOWER` / `FIX ASSET` (สีกลุ่มของ Add Budget, จาก `ItemMasterService::GROUPS` ตาม category_id) ชั้นล่างปุ่มหมวดย่อยพร้อมจำนวน ปุ่มที่เลือกสีเหลืองอำพัน; สลับในเบราว์เซอร์ (ข้อมูลโหลดครั้งเดียว) โหลดหน้าครั้งแรกเลือก VET ไว้เหมือนเดิม; กดเปลี่ยนกลุ่มแล้วยังไม่เลือกหมวดย่อย ตารางแสดง "เลือกหมวดย่อยในกลุ่ม … จากแถบด้านบน"; ใช้ CSS ร่วม `summary_menu.css` + `add_budget.css`
+- **ผลลัพธ์**: commit feat(item-master): pick sub-categories like Add Budget, with its English names and icons — `admin_item_master.css` `v=20261225_01`, `admin_item_master.js` `v=20261225_01`, คู่มือ admin.md; ตรวจการกดด้วย Edge headless (--dump-dom) ครบทุกขั้น
+
+## 2026-12-25 — Item Master: หมวดย่อยชื่ออังกฤษ + ไอคอน Add Budget, ช่องเลือกหมวดย่อยเป็น Tom Select
+- **คำขอ**: ปุ่มหมวดย่อยแสดงเป็นภาษาอังกฤษ ไอคอนเหมือนหน้า Add Budget และช่องเลือก "หมวดย่อย" ในหน้าแก้ไขให้เหมือนตัวเลือกในหน้าอื่น
+- **Flow**: inline → tdd → inline review (Standards + Spec) ทำในหน้านี้
+- **การตัดสินใจ**: `ItemMasterService::SUB_CATEGORIES` ผูกแต่ละหมวดย่อยกับฟอร์ม Add Budget (`form`) แล้วเอาชื่อ/ไอคอนจาก `AddBudgetMenu::item()` ที่เดียว (ชื่อไทยจาก master data เก็บไว้เป็น tooltip `name`); ช่องเลือกในหน้าต่างแก้ไขใช้ Tom Select ผ่าน `EbSelect.searchable` แบ่ง optgroup `MANPOWER` / `FIX ASSET`; select เดิมยังเป็นค่าหลัก (value / change)
+- **ผลลัพธ์**: commit feat(item-master): pick sub-categories like Add Budget, with its English names and icons — `admin_item_master.css` `v=20261225_02`, `admin_item_master.js` `v=20261225_02`, คู่มือ admin.md; ตรวจด้วย Edge headless (--dump-dom): เพิ่ม Item ค่าเริ่ม VET, เลือก CAR แล้วช่องราคาซื้อขึ้น

@@ -39,12 +39,23 @@
     const modalEl = el('im-modal');
     const modal = new bootstrap.Modal(modalEl);
     const subSelect = el('im-f-sub');
+    // Searchable dropdown like the other pages (eb_select.js keeps its list inside the modal).
+    // The native <select> stays the source of truth: value, selectedOptions and its change event.
+    const subPicker = new TomSelect(subSelect, EbSelect.searchable({
+        create: false,
+        placeholder: '-- เลือกหมวดย่อย --',
+        lockOptgroupOrder: true,
+    }));
     const nameInput = el('im-f-name');
     const saveBtn = el('im-save');
+    const menu = el('im-tabs');
+    const groupButton = (key) => menu.querySelector(`[data-im-row="groups"] [data-group="${key}"]`);
 
     const state = {
         items: [],
+        // The current sub-category; null after picking a group until one of its sub-categories is picked.
         sub: config.subCategories[0] ? config.subCategories[0].id : null,
+        group: config.subCategories[0] ? config.subCategories[0].group : null,
         query: '',
         sort: { key: null, dir: 'asc' },
         editing: null,
@@ -140,7 +151,14 @@
 
     function renderTable() {
         const sub = subById.get(state.sub);
-        if (!sub) return;
+        if (!sub) {
+            // A group is picked but none of its sub-categories yet, as on the Add Budget page.
+            const label = groupButton(state.group)?.textContent.trim() || '';
+            thead.innerHTML = '';
+            el('im-showing').textContent = '';
+            tbody.innerHTML = `<tr><td class="im-state">เลือกหมวดย่อยในกลุ่ม ${escapeHtml(label)} จากแถบด้านบน</td></tr>`;
+            return;
+        }
         const cols = COLUMNS[sub.kind];
         thead.innerHTML = '<tr><th class="col-no">#</th>'
             + `<th>${sortButton('item_name', 'ชื่อรายการ')}</th>`
@@ -248,10 +266,11 @@
         state.editing = item || null;
         form.reset();
         clearErrors();
-        const sub = item ? item.sub_category_id : state.sub;
-        subSelect.value = String(sub);
+        const firstOfGroup = config.subCategories.find((s) => s.group === state.group);
+        const sub = item ? item.sub_category_id : (state.sub ?? (firstOfGroup ? firstOfGroup.id : ''));
+        subPicker.setValue(String(sub), true); // silent: showFields() runs below
         const locked = !!(item && item.documents > 0);
-        subSelect.disabled = locked;
+        if (locked) subPicker.disable(); else subPicker.enable();
 
         el('im-modal-title').textContent = item ? 'แก้ไข Item' : 'เพิ่ม Item';
         el('im-modal-sub').textContent = item ? `รหัส #${item.id}` : 'กรอกข้อมูลรายการใหม่';
@@ -361,8 +380,22 @@
         }
     }
 
+    // Row 1: the current group; only its row of sub-categories shows.
+    function activateGroup(key) {
+        state.group = key;
+        menu.querySelectorAll('[data-im-row="groups"] [data-group]').forEach((button) => {
+            const on = button.dataset.group === key;
+            button.classList.toggle('active', on);
+            button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        menu.querySelectorAll('[data-im-row="subs"]').forEach((row) => { row.hidden = row.dataset.group !== key; });
+    }
+
+    // Row 2: the current sub-category (null: none), and its group.
     function activateTab(subId) {
-        document.querySelectorAll('.im-tab').forEach((tab) => {
+        const sub = subById.get(subId);
+        if (sub) activateGroup(sub.group);
+        menu.querySelectorAll('[data-sub]').forEach((tab) => {
             const on = Number(tab.dataset.sub) === subId;
             tab.classList.toggle('active', on);
             tab.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -371,8 +404,17 @@
 
     // ---------- Events ----------
 
-    el('im-tabs').addEventListener('click', (event) => {
-        const tab = event.target.closest('.im-tab');
+    menu.addEventListener('click', (event) => {
+        const groupBtn = event.target.closest('[data-im-row="groups"] [data-group]');
+        if (groupBtn) {
+            if (groupBtn.dataset.group === state.group) return;
+            activateGroup(groupBtn.dataset.group);
+            state.sub = null;
+            activateTab(null);
+            renderTable();
+            return;
+        }
+        const tab = event.target.closest('[data-sub]');
         if (!tab) return;
         state.sub = Number(tab.dataset.sub);
         state.sort = { key: null, dir: 'asc' };

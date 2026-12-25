@@ -65,18 +65,24 @@ final class AddBudgetMenu
         }, self::GROUPS);
     }
 
-    /** The feather icon of a form, as shown on its landing-page card and in its page title. */
-    public static function icon(string $route): string
+    /** A form's menu entry (route, label, icon, text), or null for a route outside the menu. */
+    public static function item(string $route): ?array
     {
         foreach (self::GROUPS as $group) {
             foreach ($group['items'] as $item) {
                 if ($item['route'] === $route) {
-                    return $item['icon'];
+                    return $item;
                 }
             }
         }
 
-        return 'plus-circle';
+        return null;
+    }
+
+    /** The feather icon of a form, as shown on the landing page, in its page title and in Item Master. */
+    public static function icon(string $route): string
+    {
+        return self::item($route)['icon'] ?? 'plus-circle';
     }
 
     /** The group a form route belongs to, or null for a route outside the menu. */
